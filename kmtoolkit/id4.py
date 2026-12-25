@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
-from . import layout
+from . import layout, panels
 
 
 def require(condition, detail):
@@ -55,7 +55,10 @@ def inspect(folder):
     require(tabs == layout.TABS, "Unvollständige KM-Reiter")
     require([b.get("model") for b in buttons] == ["50", "51", "52", "66"],
             "Reiter und Anzeigemodelle passen nicht zusammen")
-    for widget in one(state, "components"):
+    components = one(state, "components")
+    ids = [w.get("id") for w in components]
+    require(all(ids) and len(ids) == len(set(ids)), "Fehlende oder doppelte Komponenten-ID")
+    for widget in components:
         require(widget.get("model") in model_ids, "Fehlendes Anzeigemodell")
     actions = [str(n) for n in range(21, 25)]
     require([b.get("action") for b in buttons] == actions and
@@ -65,12 +68,15 @@ def inspect(folder):
         for language in layout.LANGUAGES:
             path = language + ".txt"
             require(texts.namelist().count(path) == 1, f"Textdatei prüfen ({path})")
+            info = texts.getinfo(path)
+            require(info.file_size <= 65536 and not info.flag_bits & 1, "KM-Titeldatei nicht lesbar")
             table = {}
-            for line in texts.read(path).decode("utf-8-sig").splitlines():
+            for line in texts.read(info).decode("utf-8-sig").splitlines():
                 key, sep, title = line.partition("=")
                 require(sep and key.isdigit() and key not in table, f"Textnummer prüfen ({path})")
                 table[key] = title
             require(table.get("1") == table.get("2") == layout.TITLE, f"Titel prüfen ({path})")
+    panels.validate(folder, app, state)
     return Menu(layout.TITLE, tabs, tuple(map(int, actions)), int(state.get("id")))
 
 

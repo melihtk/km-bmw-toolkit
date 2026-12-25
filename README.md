@@ -19,6 +19,12 @@ Der letzte Befehl liest die erzeugte XML-Datei und die Titel aus dem Textarchiv.
 
 Die allgemeine Vorschau unter `preview` hat drei Messwertseiten mit je sechs Feldern. Die 121 Messpunkte sind frei erzeugt. Werte und Skalen sind keine Diagnose- oder Wartungsvorgaben.
 
+## Was der Menütest erkennt
+
+Der Befehl `id4-check` prüft die beiden KM-Bildflächen mit 1024 × 374 und 690 × 374 Pixeln. Er meldet unter anderem vertauschte Bilder, kaputte PNG-Daten, fehlende Feldnummern und überlappende Felder. Für die kompakte Ansicht wertet er die abweichenden Positionen der Schaltflächen und Beschriftungen aus. Der Test ist für die mitgelieferten KM-Formate ausgelegt.
+
+Im separaten QNX-Kontrollversuch hat dieselbe KM-Bibliothek beim gezielten Aufruf durch das eigene Testprogramm Start, Fokus, Auswahl und Beenden gemeldet. Während der Beobachtung der originalen Oberfläche blieben diese Meldungen aus. Eine geänderte Zugriffszeit der Anmeldedatei verrät weder den lesenden Prozess noch dessen Entscheidung. Die Zuordnung zum App-Dienst ist weiter offen.
+
 ## Entwicklungsstand
 
 Die 17 Profile sind ein Verzeichnis von Entwicklungszielen. Kein Profil ist für die Installation im Fahrzeug freigegeben.
