@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+build/
+*.zip
+*.exe
+*.obj
+*.o
+*.pdb
+*.log
+*.bin
+*.so
+*.ncd
+*.pem
+.env
+private/
