@@ -37,6 +37,8 @@ def identify(path: Path) -> str:
         for chunk in iter(lambda: f.read(1024 * 256), b""):
             sha.update(chunk)
     digest = sha.hexdigest()
+    if digest == "f267722dce1ec2a11910a79d4f2901853eb9137333ff1fdf7b01ed762ecd327f":
+        return "GitHub-Quellarchiv wie hochgeladen · README entspricht v1.2.5 · SHA-256 " + digest
     name = next((n for n, v in ev.V125["sha256"].items() if v == digest), None)
     return (f"v1.2.5 · {name} identisch" if name else "Kein Treffer für v1.2.5") + " · SHA-256 " + digest
 
@@ -59,11 +61,94 @@ def label(layout, value, style="hint"):
     return item
 
 
+from . import limits
+from .limits import tooltip
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+from PySide6.QtCore import QTimer,QEventLoop
+from PySide6.QtWidgets import QProgressDialog
+
+class Scan:
+    def snapshot(self, key):
+        path = self.paths[key]
+        if not path.is_file():
+            raise ValueError("Keine reguläre Datei.")
+        with path.open("rb") as stream:
+            raw = stream.read(ev.MAX_XML_BYTES + 1)
+        if len(raw) > ev.MAX_XML_BYTES:
+            raise ValueError("Datei größer als 16 MiB.")
+        self.sources[key].update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+        return raw
+
+    def scan(self,paths,stop):
+        limits.state.cancel=stop
+        self.paths=paths
+        self.checked=datetime.now(timezone.utc).isoformat(timespec="seconds")
+        self.sources={k:{"name":p.name} for k,p in paths.items()}
+        self.tal_data=self.hu=self.comparison=None
+        self.error=self.inventory=""
+        parsed=raw_log=None
+        cache,issues={},[]
+        try:
+            if "Log" in self.paths:
+                try:
+                    raw_log = self.snapshot("Log")
+                except (OSError, ValueError) as e:
+                    issues.append(f"Log nicht lesbar · {e}")
+            if "SVT" in self.paths:
+                try:
+                    self.hu = ev.parse_svt_bytes(self.snapshot("SVT"))
+                except (OSError, ValueError, ParseError, LookupError) as e:
+                    self.error = f"SVT nicht auswertbar · {e}"
+            if "TAL" in self.paths:
+                try:
+                    parsed = tal.parse_tal_bytes(self.snapshot("TAL"))
+                    if "SWE" in self.paths:
+                        result = tal.inspect_parsed(parsed, self.paths["SWE"], cache=cache)
+                        self.tal_data = result.json_data()
+                        self.tal_data["missing_names"] = [f.filename for row in result.rows
+                                                          for f in row.files if f.status == "FEHLT"]
+                        variants = {r.base_variant.upper() for row in result.rows for r in row.references}
+                        summary = result.summary()["file_status"]
+                        self.inventory = "   •   ".join(f"{k} {v}" for k,v in summary.items()) + "\n" + tal.format_report(result)
+                    else:
+                        n, refs, skipped = parsed
+                        self.tal_data = {"lines": n, "file_status": None, "skipped": skipped,
+                                         "references": {i.name:[asdict(r) for r in rows] for i,rows in refs.items()}}
+                        variants = {r.base_variant.upper() for rows in refs.values() for r in rows}
+                        self.inventory = f"{n} TAL-Zeilen · SWE-Ordner fehlt · Dateistatus offen\n"
+                        self.inventory += "\n".join(f"{i.name}   {r.base_variant} {r.diag_address}   {r.kind}"
+                                                    for i in refs for r in refs[i])
+                        if skipped:
+                            self.inventory += f"\nNicht geprüft: {skipped}"
+                    if self.hu:
+                        variant = self.hu.base_variant
+                        message = ("in TAL-Referenzen genannt" if variant in variants else
+                                   "NICHT eindeutig in TAL-Referenzen genannt")
+                        self.inventory = f"{variant} {message} · nur Textvergleich\n" + self.inventory
+                except (OSError, ValueError, ParseError, LookupError) as e:
+                    self.inventory = f"TAL/SWE nicht auswertbar · {e}"
+                    self.tal_data = {"error": self.inventory}
+            if self.error:
+                issues.append(self.error)
+            if self.inventory and self.tal_data and "error" in self.tal_data:
+                issues.append(self.inventory)
+            self.comparison = swe_evidence.compare(
+                self.hu, parsed, raw_log, self.paths.get("SWE"), cache, issues
+            ) if any(k in self.paths for k in ("Log","SWE")) else None
+            limits.checkpoint()
+            if len(self.inventory)>2000000:
+                raise ValueError("Bericht zu groß. Eingabe eingrenzen.")
+        finally:
+            del limits.state.cancel
+        return self
+
 class Manager(QWidget):
-    def __init__(self):
+    def __init__(self, *, internal=False):
         super().__init__()
         self.setObjectName("root")
-        self.setWindowTitle("KM BMW Toolkit 2.3.0-rc2   /   Offline-Analyse")
+        self.internal=internal
+        self.setWindowTitle("KM BMW Toolkit 2.3.0-rc4   /   Dateien und Diagnose")
         screen = QApplication.primaryScreen().availableGeometry()
         self.resize(min(1260,screen.width()-24) if screen.width()>980 else 1210,
                     min(850,screen.height()-64) if screen.height()>700 else 800)
@@ -87,7 +172,7 @@ class Manager(QWidget):
         brand=label(side,"","brand")
         brand.setTextFormat(Qt.TextFormat.RichText)
         brand.setText('<i><span style="color:#ff3949">///</span> KM</i>  Toolkit')
-        label(side,"BMW    /    DESKTOP  2.3.0-rc2","caption")
+        label(side,"BMW    /    DESKTOP  2.3.0-rc4","caption")
         side.addSpacing(25)
         label(side,"HEADUNITS","caption")
         self.nav = ProfileList()
@@ -104,11 +189,14 @@ class Manager(QWidget):
         self.viewer=b
         self.lab=button(side,"Instrumentenlabor ↗",self.open_lab)
         self.lab.setObjectName("quiet")
+        self.lab.setVisible(internal)
+        self.diagnosis=button(side,"Diagnose lesen",self.open_diagnosis)
+        self.diagnosis.setObjectName("quiet")
         self.update_check=button(side,"Updates prüfen",self.check_release)
         self.update_check.setObjectName("quiet")
         side.addSpacing(8)
         self.reduce=QCheckBox("Bewegung reduzieren")
-        self.prefs=QSettings("KM","BMW Toolkit Desktop")
+        self.prefs=QSettings("KM","BMW Toolkit RC3")
         self.reduce.setChecked(self.prefs.value("reduceMotion",False,type=bool))
         side.addWidget(self.reduce)
         scroll=QScrollArea()
@@ -125,7 +213,7 @@ class Manager(QWidget):
         main.addLayout(bar)
         label(bar,"ARBEITSBEREICH    /    DATEIPRÜFUNG","caption")
         bar.addStretch()
-        label(bar,"●   OFFLINE    ·    KEIN FAHRZEUGZUGRIFF","badge")
+        label(bar,"●   OFFLINE    ·    NICHT VERBUNDEN","badge")
         panel=QFrame()
         panel.setObjectName("panel")
         hero=QHBoxLayout(panel)
@@ -157,6 +245,7 @@ class Manager(QWidget):
             b.clicked.connect(lambda checked=False,k=key:self.choose(k))
             row.addWidget(b,1)
         self.files=QLabel(self)
+        self.files.setTextFormat(Qt.PlainText)
         self.files.hide()
         self.observed=QWidget()
         row=QHBoxLayout(self.observed)
@@ -214,6 +303,7 @@ class Manager(QWidget):
         self.note=label(area,"")
         self.note.setStyleSheet("color:#efbc65")
         self.empty=QLabel()
+        self.empty.setTextFormat(Qt.PlainText)
         self.empty.setObjectName("heading")
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
@@ -224,7 +314,7 @@ class Manager(QWidget):
         box.addWidget(self.empty)
         self.instruction=label(box,"Eine Quelle genügt zum Start. Für den Dateiabgleich den lokalen SWE-Ordner ergänzen.")
         self.instruction.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.example=button(box,"Testliste · Simulation öffnen",self.open_list)
+        self.example=button(box,"Testliste öffnen",self.open_list)
         box.setAlignment(self.example,Qt.AlignmentFlag.AlignHCenter)
         self.list_path=Path(__file__).resolve().parents[1]/"tests"/"fixtures"/"demo.txt"
         self.example.setToolTip("15 Suchnamen · keine bestätigte TAL oder Fehlermeldung")
@@ -295,7 +385,7 @@ class Manager(QWidget):
             parts.append("Kein Ersatz · "+", ".join(row["other_versions"]))
         text="   /   ".join(filter(None,parts))
         self.detail.setText(text[:200]+(" …" if len(text)>200 else ""))
-        self.detail.setToolTip(text[:2000])
+        self.detail.setToolTip(tooltip(text))
 
     def filter_rows(self,*_):
         rows=(self.comparison or {}).get("files",[])
@@ -305,7 +395,7 @@ class Manager(QWidget):
         self.model.select(visible)
         self.table.setVisible(bool(visible))
         self.welcome.setVisible(not visible)
-        self.example.setVisible(not self.paths and self.list_path.is_file())
+        self.example.setVisible(self.internal and not self.paths and self.list_path.is_file())
         self.instruction.setVisible(not self.paths)
         self.detail.setVisible(bool(visible))
         if visible:
@@ -375,82 +465,51 @@ class Manager(QWidget):
                 item.clear()
             item.blockSignals(False)
 
-    def snapshot(self, key):
-        path = self.paths[key]
-        if not path.is_file():
-            raise ValueError("Keine reguläre Datei.")
-        with path.open("rb") as stream:
-            raw = stream.read(ev.MAX_XML_BYTES + 1)
-        if len(raw) > ev.MAX_XML_BYTES:
-            raise ValueError("Datei größer als 16 MiB.")
-        self.sources[key].update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
-        return raw
-
     def reload(self):
-        previous = self.sources.get("SVT", {}).get("sha256")
-        self.checked = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        self.sources = {k: {"name": p.name} for k,p in self.paths.items()}
-        self.tal_data = None
-        self.error = self.inventory = ""
-        old = self.hu
-        parsed = raw_log = None
-        cache, issues = {}, []
-        self.hu = None
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        if getattr(self,"_scanning",False):return
+        self._scanning=True
+        self._failed_scan=False
+        old=self.hu
+        previous=self.sources.get("SVT",{}).get("sha256")
+        stop=Event()
+        bar=QProgressDialog("Lokale Dateien werden geprüft","Abbrechen",0,0,self)
+        bar.setWindowModality(Qt.ApplicationModal)
+        bar.setMinimumDuration(0)
+        bar.canceled.connect(stop.set)
+        loop=QEventLoop()
+        timer=QTimer()
         try:
-            if "Log" in self.paths:
-                try:
-                    raw_log = self.snapshot("Log")
-                except (OSError, ValueError) as e:
-                    issues.append(f"Log nicht lesbar · {e}")
-            if "SVT" in self.paths:
-                try:
-                    self.hu = ev.parse_svt_bytes(self.snapshot("SVT"))
-                except (OSError, ValueError, ParseError, LookupError) as e:
-                    self.error = f"SVT nicht auswertbar · {e}"
-            if self.hu != old or not self.hu or previous != self.sources["SVT"]["sha256"]:
-                self.reset_observations()
-            if self.hu:
-                self.nav.setCurrentRow(list(FAMILIES).index(self.hu.base_variant))
-            if "TAL" in self.paths:
-                try:
-                    parsed = tal.parse_tal_bytes(self.snapshot("TAL"))
-                    if "SWE" in self.paths:
-                        result = tal.inspect_parsed(parsed, self.paths["SWE"], cache=cache)
-                        self.tal_data = result.json_data()
-                        self.tal_data["missing_names"] = [f.filename for row in result.rows
-                                                          for f in row.files if f.status == "FEHLT"]
-                        variants = {r.base_variant.upper() for row in result.rows for r in row.references}
-                        summary = result.summary()["file_status"]
-                        self.inventory = "   •   ".join(f"{k} {v}" for k,v in summary.items()) + "\n" + tal.format_report(result)
-                    else:
-                        n, refs, skipped = parsed
-                        self.tal_data = {"lines": n, "file_status": None, "skipped": skipped,
-                                         "references": {i.name:[asdict(r) for r in rows] for i,rows in refs.items()}}
-                        variants = {r.base_variant.upper() for rows in refs.values() for r in rows}
-                        self.inventory = f"{n} TAL-Zeilen · SWE-Ordner fehlt · Dateistatus offen\n"
-                        self.inventory += "\n".join(f"{i.name}   {r.base_variant} {r.diag_address}   {r.kind}"
-                                                    for i in refs for r in refs[i])
-                        if skipped:
-                            self.inventory += f"\nNicht geprüft: {skipped}"
-                    if self.hu:
-                        variant = self.hu.base_variant
-                        message = ("in TAL-Referenzen genannt" if variant in variants else
-                                   "NICHT eindeutig in TAL-Referenzen genannt")
-                        self.inventory = f"{variant} {message} · nur Textvergleich\n" + self.inventory
-                except (OSError, ValueError, ParseError, LookupError) as e:
-                    self.inventory = f"TAL/SWE nicht auswertbar · {e}"
-                    self.tal_data = {"error": self.inventory}
-            if self.error:
-                issues.append(self.error)
-            if self.inventory and self.tal_data and "error" in self.tal_data:
-                issues.append(self.inventory)
-            self.comparison = swe_evidence.compare(
-                self.hu, parsed, raw_log, self.paths.get("SWE"), cache, issues
-            ) if any(k in self.paths for k in ("Log","SWE")) else None
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                task=pool.submit(Scan().scan,dict(self.paths),stop)
+                timer.timeout.connect(lambda: loop.quit() if task.done() else None)
+                timer.start(20)
+                bar.setValue(0)
+                if not task.done():loop.exec()
+                timer.stop()
+                result=task.result()
+                if stop.is_set():raise limits.Cancelled()
+                for key in ("sources","checked","hu","error","inventory","comparison","tal_data"):
+                    setattr(self,key,getattr(result,key))
+        except (limits.Cancelled,ValueError,OSError,RuntimeError) as err:
+            self._failed_scan=True
+            self.sources={}
+            self.checked=""
+            self.hu=self.tal_data=self.comparison=None
+            self.error="Prüfung abgebrochen." if isinstance(err,limits.Cancelled) else "Prüfung beendet · "+str(err)[:250]
+            self.inventory=self.error
         finally:
-            QApplication.restoreOverrideCursor()
-            self.render()
+            timer.stop()
+            bar.blockSignals(True)
+            bar.close()
+            bar.deleteLater()
+            self._scanning=False
+        if self.hu!=old or not self.hu or previous!=self.sources.get("SVT",{}).get("sha256"):
+            self.reset_observations()
+        if self.hu:self.nav.setCurrentRow(list(FAMILIES).index(self.hu.base_variant))
+        self.render()
+        if stop.is_set():
+            self.save.setEnabled(False)
+            self.json_save.setEnabled(False)
 
     def render(self, *_):
         self.exported = None
@@ -475,7 +534,7 @@ class Manager(QWidget):
         self.software.setEnabled(self.hmi.isEnabled())
         self.files.setText("    |    ".join(k + " · " + (self.paths[k].name if k in self.paths else "—")
                                             for k in self.inputs))
-        self.files.setToolTip("\n".join(str(p) for p in self.paths.values()))
+        self.files.setToolTip(tooltip("\n".join(str(p) for p in self.paths.values())))
         self.check.setEnabled(bool(self.paths))
         state = self.error or "Keine SVT geladen · Profilansicht"
         report = []
@@ -499,7 +558,7 @@ class Manager(QWidget):
             report.append(ev.format_report(data))
         self.status.setText(" · ".join(issues) if issues else state)
         self.status.setStyleSheet("color:#ffc081" if issues or self.error or "NICHT PASSEND" in state else "")
-        self.record = {"schema":"km.desktop/2.1", "version":"2.3.0-rc2", "swe_comparison":self.comparison, "checked_utc": self.checked,
+        self.record = {"schema":"km.desktop/2.1", "version":"2.3.0-rc4", "swe_comparison":self.comparison, "checked_utc": self.checked,
                        "sources": self.sources, "svt": data, "svt_error": self.error or None,
                        "tal": self.tal_data, "istep_manual": step or None,
                        "reference_comparison": self.hash_note or None,
@@ -523,14 +582,14 @@ class Manager(QWidget):
             report.append("Prüfzeit UTC · " + self.checked + "\nI-Step (manuell) · " + (step or "offen") +
                           "\n" + "\n".join(k + " SHA-256 · " + v["sha256"] for k,v in self.sources.items() if "sha256" in v))
         if self.sources.get("Log",{}).get("sha256")=="d5642101ed45d5e398c20ef66c9f3cf9085070198e96a536e91962ebada595eb":
-            self.record["list_provenance"]="Testliste · Simulation · kein bestätigter Bedarf"
+            self.record["list_provenance"]="Testliste · kein bestätigter Bedarf"
             report.insert(0,self.record["list_provenance"])
         if self.hu and self.hu.base_variant == "HU_CIC":
             result = cic_reference.assess(self.cic_variant.currentText(), self.cic_version.currentText())
             self.record["cic_reference"] = result
             report.insert(0, cic_reference.describe(result))
         self.body.setPlainText("\n\n".join(report))
-        self.save.setEnabled(bool(self.paths or self.hash_note) and not issues)
+        self.save.setEnabled(bool(self.paths or self.hash_note) and not issues and not getattr(self,"_failed_scan",False))
         self.json_save.setEnabled(self.save.isEnabled())
         self.refresh_panel()
 
@@ -556,7 +615,7 @@ class Manager(QWidget):
             if structured:
                 with path.open("x", encoding="utf-8") as f:
                     json.dump(self.record, f, indent=2, ensure_ascii=False)
-                self.json_save.setToolTip(str(path))
+                self.json_save.setToolTip(tooltip(path))
                 self.notice.setText("JSON gespeichert · "+path.name[:38])
                 return
             with path.open("x", encoding="utf-8-sig") as f:
@@ -564,10 +623,10 @@ class Manager(QWidget):
                         "\n" + self.status.text() + "\n\n" + self.body.toPlainText())
             self.exported = path
             self.viewer.setEnabled(self.editor() is not None)
-            self.viewer.setToolTip(str(path))
+            self.viewer.setToolTip(tooltip(path))
             self.notice.setText("TXT gespeichert · "+path.name[:38])
         except (ValueError, OSError) as e:
-            QMessageBox.warning(self, "Speichern fehlgeschlagen", str(e))
+            QMessageBox.warning(self, "Speichern fehlgeschlagen", tooltip(e))
 
     @staticmethod
     def editor():
@@ -591,7 +650,7 @@ class Manager(QWidget):
     def check_release(self):
         from . import releases
         from urllib.error import HTTPError
-        if QApplication.overrideCursor() is not None or self.paths:
+        if getattr(self,"_scanning",False) or QApplication.overrideCursor() is not None or self.paths:
             QMessageBox.information(self,"Update","Zuerst die Dateiprüfung abschließen und Auswahl leeren.")
             return
         if QMessageBox.question(self,"KM "+releases.VERSION,
@@ -632,22 +691,20 @@ class Manager(QWidget):
                     if bar.wasCanceled():
                         raise ValueError("Abbruch")
                 try:
-                    path=releases.stage(info,Path(tempfile.gettempdir())/"KM-Updates",progress)
+                    path=releases.stage(info,Path(os.environ["LOCALAPPDATA"])/"KM-Updates",progress)
                 except Exception:
                     QMessageBox.warning(self,"Update","Abgebrochen oder Prüfung fehlgeschlagen. Installation unverändert.")
                     return
                 finally:
                     bar.close()
-                if self.paths or QMessageBox.question(self,"Geprüftes KM-Setup",
+                if self.paths or getattr(self,"_scanning",False) or QMessageBox.question(self,"Geprüftes KM-Setup",
                     "Fahrzeug weiterhin getrennt und alle Arbeiten beendet? KM schließen und Setup starten?",
                     QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:
                     return
                 try:
-                    if not releases.verify(path,info) or not releases.signature_ok(path):
-                        raise OSError()
-                    subprocess.Popen([str(path)],cwd=path.parent)
+                    releases.launch(path,info)
                     self.close()
-                except OSError:
+                except (OSError,ValueError,subprocess.SubprocessError):
                     QMessageBox.warning(self,"Update","Setup nicht gestartet. Vorversion bleibt erhalten.")
                 return
             details.setInformativeText("Automatische Installation gesperrt. Windows-Build mit freigegebenem Signaturzertifikat erforderlich.")
@@ -669,7 +726,12 @@ class Manager(QWidget):
         finally:
             self.update_check.setEnabled(True)
 
+    def open_diagnosis(self):
+        from .diagnosis import Reader
+        Reader(self).exec()
+
     def open_lab(self):
+        if not self.internal:return
         from . import dashboard
         import tempfile
         try:
@@ -680,7 +742,7 @@ class Manager(QWidget):
             if not QDesktopServices.openUrl(url):
                 raise OSError("Lokalen Browser öffnen und diese Datei auswählen · " + str(path))
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Instrumentenlabor", str(exc))
+            QMessageBox.warning(self, "Instrumentenlabor", tooltip(exc))
 
     def source(self):
         if not QDesktopServices.openUrl(QUrl(ev.RELEASE)):

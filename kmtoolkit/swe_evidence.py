@@ -44,8 +44,11 @@ def parse_log(raw: bytes):
         text = raw.decode(encoding)
     if "\x00" in text:
         raise ValueError("Binärdaten oder UTF-16 ohne BOM")
+    if text.count("\n")+text.count("\r")>200000: raise ValueError("Log enthält zu viele Zeilen.")
     hits, notes = [], []
     for line_no, line in enumerate(text.splitlines(), 1):
+        inv.limits.checkpoint()
+        if len(line)>65536: raise ValueError("Logzeile zu lang.")
         for match in TOKEN.finditer(line):
             if len(hits) + len(notes) >= LIMIT:
                 raise ValueError("Über 10.000 Kandidaten, Datei eingrenzen")
@@ -105,6 +108,7 @@ def compare(hu, parsed, log, root, cache, issues=()):
                 if problem:
                     continue
                 for key in index:
+                    inv.limits.checkpoint()
                     if key.rsplit(".",1)[0] not in wanted:
                         continue
                     try:
@@ -113,16 +117,21 @@ def compare(hu, parsed, log, root, cache, issues=()):
                         continue
                     if ident.process_class == cls and len(names)==1:
                         other[ident] = ()
+                        if len(other)>12000: raise ValueError("Zu viele alternative Versionen.")
             for item in inv.inspect_parsed((0,other,{}),root,cache=cache).rows:
                 for f in item.files:
                     if f.status == "VORHANDEN":
                         alternatives[f.filename.rsplit(".",1)[0]].append(f.matches[0])
                     elif f.status == "MEHRDEUTIG" and f.filename.rsplit(".",1)[0] in wanted:
                         notes.append(f"{f.filename} · {f.note}")
+            remaining=30000
             for item in exact.rows:
+                inv.limits.checkpoint()
                 for f in item.files:
                     if f.filename not in sources[item.identifier]:
                         continue
+                    remaining-=len(alternatives[f.filename.rsplit(".",1)[0]])
+                    if remaining<0: raise ValueError("Zu viele Versionsverweise.")
                     alts = [x for x in alternatives[f.filename.rsplit(".",1)[0]]
                             if x.rsplit("/",1)[-1].lower() != f.filename]
                     rows.append({**asdict(f), "id":item.identifier.name, "other_versions":alts,

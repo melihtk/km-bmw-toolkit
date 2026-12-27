@@ -26,7 +26,9 @@ DISCLAIMER = (
 )
 
 
-class _NoDTD(ET.TreeBuilder):
+from . import limits
+
+class _NoDTD(limits.Bounded):
     def doctype(self, name, pubid, system):
         raise ValueError("DOCTYPE/DTD wird nicht verarbeitet.")
 
@@ -180,6 +182,7 @@ def parse_tal_bytes(raw: bytes):
     # from separate elements. This also keeps source/reference context after deduplication.
     stack: list[tuple[ET.Element, tuple[str, ...], tuple[str, str, str] | None]] = [(root, (), None)]
     while stack:
+        limits.checkpoint()
         element, ancestors, line = stack.pop()
         tag = _local(element.tag)
         path = (*ancestors, tag)
@@ -197,6 +200,7 @@ def parse_tal_bytes(raw: bytes):
                 if len(children) == 1:
                     line = (*line[:2], _clean_label(children[0].get("physicalOffset", "")))
         label = "/".join(path)
+        if len(label)>1024: raise ValueError("XML-Pfad zu lang.")
         if line:
             label += f" (talLine {line[0]})"
         if any(_local(attr).casefold() == "processclass" for attr in element.attrib):
@@ -238,9 +242,10 @@ def _linked_or_reparse(path: Path) -> bool:
     return path.is_symlink() or bool(getattr(info, "st_file_attributes", 0) & 0x400)
 
 
-def _files_in_class(root: Path, process_class: str):
+def _files_in_class(root: Path, process_class: str, budget=None):
     """One class directory only. Never traverse nested folders or links."""
-    paths = sorted(p for p in root.iterdir() if p.name.casefold() == process_class.casefold())
+    if budget is None: budget=[0]
+    paths = sorted(p for p in limits.entries(root,limits.ROOT_ENTRIES,budget) if p.name.casefold() == process_class.casefold())
     if len(paths) > 1:
         return {}, "Mehrere gleichnamige Klassenordner; nicht durchsucht.", tuple(p.name for p in paths)
     if not paths:
@@ -249,7 +254,7 @@ def _files_in_class(root: Path, process_class: str):
     if _linked_or_reparse(folder) or not folder.is_dir():
         return {}, "Klassenordner ist ein Link, Umleitung oder kein regulärer Ordner; nicht durchsucht.", (folder.name,)
     index = defaultdict(list)
-    for entry in folder.iterdir():
+    for entry in limits.entries(folder,limits.CLASS_ENTRIES,budget):
         index[entry.name.casefold()].append(entry)
     return index, "", ()
 
@@ -264,16 +269,18 @@ def inspect_parsed(parsed, swe_root: Path, *, cache=None) -> Report:
     root = Path(swe_root)
     if root.name.casefold() != "swe" or not root.is_dir() or _linked_or_reparse(root):
         raise ValueError("Bitte den tatsächlichen, regulären PSdZData/swe-Ordner auswählen (kein Link).")
+    budget=[0]
     indexes = {}
     if cache is None:
         cache = {}
     for cls in sorted({ident.process_class for ident in references}):
         key = (root, cls)
         if key not in cache:
-            cache[key] = _files_in_class(root, cls)
+            cache[key] = _files_in_class(root, cls,budget)
         indexes[cls] = cache[key]
     rows = []
     for ident, refs in sorted(references.items()):
+        limits.checkpoint()
         index, class_note, class_problem = indexes[ident.process_class]
         files = []
         for name in ident.filenames():

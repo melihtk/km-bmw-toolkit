@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.3.0-rc4 · Developer Preview
+
+- Der Kundenmodus startet offline. Labor und Testliste bleiben den Entwicklungstests vorbehalten.
+- XML- und SWE-Prüfungen laufen mit Abbruchmöglichkeit und festen Grenzen. Dateinamen, Fehlertexte und Tooltips werden als Text behandelt.
+- Experimentelle ELM327-Einzelabfrage und lokale Inventur mit synthetischen Antworten getestet. Keine Fahrzeugfreigabe.
+- Signaturprüfung, Manifestbindung und Versionsgrenze vorbereitet. Automatische Installation bleibt gesperrt.
+- Interner Windows-11-Pro-Test mit grafischem Setup, Startmenü, eingebetteter Python-Laufzeit und Rückkehr zu RC3 erfolgreich. Kein öffentlicher Binärdownload.
+
 ## 2.3.0-rc2 · Developer Preview
 
 - E46 als eigenes Layoutprofil mit getrenntem JSON-Schema und CSV-Dateiansicht.

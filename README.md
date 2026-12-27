@@ -1,16 +1,26 @@
 ![KM MOTOREN – KM BMW Toolkit, Instrumentenlabor und Dateianalyse](docs/images/km.svg)
 
-# KM BMW Toolkit · 2.3.0-rc2
+# KM BMW Toolkit · 2.3.0-rc4
 
-**Developer Preview** · Python 3.10–3.13 · Qt 6.8.3 · Offline-Dateianalyse
+**Developer Preview · ausschließlich Quellcode** · Python 3.10–3.13 · Qt 6.8.3 · Offline-Dateianalyse
 
-Gestalte Instrumentenseiten, spiele Messreihen aus CSV-Dateien ab und prüfe BMW-Dateilisten gegen lokale Bestände. Alle Beispiele laufen ohne Auto und ohne Diagnoseadapter. Das Toolkit liest weder Steuergeräte aus noch schreibt es ins Fahrzeug.
+Prüfe SVT, TAL und Suchlisten gegen deinen lokalen SWE-Bestand. Der Desktop startet offline und zeigt ohne Verbindung keine Messwerte. Weder zum Start noch für den Dateiabgleich ist ein Fahrzeug erforderlich.
+
+**Kein öffentlicher Windows-Installer.** Die interne Installation wurde auf einem bestehenden Windows-11-Pro-System getestet. Eine Freigabe für Kunden-PCs und Fahrzeuge steht aus.
 
 [Labor starten](#instrumentenlabor-starten) · [Desktop einrichten](#desktop-einrichten) · [Änderungen](CHANGELOG.md) · [Mitmachen](CONTRIBUTING.md) · [Fehler melden](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
-![Desktop mit den sieben Ansichten und vier Eingängen für SVT, TAL, Log und SWE](docs/images/desktop.jpg)
+![RC4 im Kundenmodus mit sieben Profilen, leerer Dateiprüfung und Status Offline · Nicht verbunden](docs/images/rc4.png)
 
-*Startansicht ohne Fahrzeugdaten. Ein ausgewähltes Profil bestätigt keine Hardware.*
+*Echter Start über die Windows-Verknüpfung des internen RC4-Builds. NBT EVO ist das ausgewählte Ansichtsprofil. Es wurde keine Headunit erkannt.*
+
+## Was RC4 im Kundenmodus zeigt
+
+- **Dateiprüfung** mit abbrechbarer Hintergrundprüfung und Grenzen für große XML-Dateien und Verzeichnisse. [Prüfbericht und Grenzen](docs/RC4-Sicherheit.md)
+- **Diagnose lesen** bietet unter Windows eine experimentelle Einzelabfrage über einen ausdrücklich ausgewählten ELM327-COM-Port. Der Adapter muss bereits passend eingerichtet sein. Erst nach einer eindeutigen Antwort werden unterstützte Werte für Kühlmitteltemperatur, Drehzahl und Geschwindigkeit ausgewertet. Nur mit Testantworten geprüft. Keine Adapter- oder Fahrzeugfreigabe.
+- **Steuergeräteberichte** aus autorisierten lokalen JSON-Dateien lassen sich anhand von Adresse, Hardware und Software vergleichen. Kein automatischer BMW-Komplettscan, keine Codierung, keine Schreibfunktion. [Eingabeformat](KUNDENMODUS.md)
+
+Das separate Browserlabor ist ein Entwicklungswerkzeug mit simulierten Beispielen. Der normale Desktop zeigt keinen Simulator.
 
 ## Instrumentenlabor starten
 
@@ -53,20 +63,22 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m kmtoolkit desktop
 ```
 
-Unter Linux mit grafischer Sitzung gelten diese Schritte.
+Unter Linux x86-64 mit glibc ab 2.28 und grafischer Sitzung gelten diese Schritte.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-desktop.txt
+.venv/bin/python -m pip install --require-hashes -r requirements-linux-x64.lock
 .venv/bin/python -m kmtoolkit doctor
 .venv/bin/python -m kmtoolkit desktop
 ```
 
 ### Dateiabgleich ausprobieren
 
-1. Öffne die synthetische Testliste im Desktop. Ohne SWE-Verzeichnis bleiben alle 15 Einträge offen.
+1. Wähle unter **Log / SGBMID** die [synthetische Testliste](tests/fixtures/demo.txt). Ohne SWE-Verzeichnis bleiben alle 15 Einträge offen.
 2. Gib **ibad** im Suchfeld ein. Vier Einträge bleiben sichtbar. Die Herkunft verweist auf die jeweilige Eingabezeile.
 3. Optional einen rechtmäßig vorhandenen SWE-Ordner auswählen. Eine abweichende Version ist kein exakter Treffer. Sichere Ergebnisse über TXT oder JSON außerhalb des Prüfverzeichnisses.
+
+*Die folgenden beiden Archivbilder zeigen den Abgleich in RC2. In RC4 wählst du die Datei über Log / SGBMID.*
 
 ![Dateiabgleich mit fünfzehn synthetischen Kennungen und offenem Status](docs/images/inventory.jpg)
 
@@ -81,13 +93,15 @@ python3 -m venv .venv
 | TAL, Log, SWE und IBAD | Synthetische Dateilisten, Fehlerfälle und Export | Keine Freigabe für Programmierung |
 | ID4, ID6, iDrive 7 und 8 | Menü- und Layoutprototypen, simulierte Eingaben | Kein belegter Einbauweg |
 | CarPlay | Einordnung externer Dokumentation | Keine Aktivierung oder ID4-Umrüstung |
-| Windows-Setup | Kein freigegebenes Binärpaket | Kein Fahrzeugzugriff |
+| Windows-Setup | Interner RC4-Build auf Windows 11 Pro, Startmenü und lokale Laufzeit geprüft | Kein Fahrzeugzugriff |
 
 ## Version und Updates
 
 **Für diese Vorschau gibt es keinen freigegebenen Windows-Download.** Die Versionsnummer bezeichnet den Quellstand. „Updates prüfen“ fragt erst nach Bestätigung die GitHub-Releases von melihtk/km-bmw-toolkit ab. Dafür die Dateiauswahl leeren und andere Arbeiten beenden. Ohne freigegebenen Signaturfingerabdruck bleibt die automatische Installation gesperrt. Die Prüfung lokaler SHA-256-Werte allein bestätigt keinen Herausgeber.
 
-![Bestätigung vor der manuellen Abfrage von GitHub](docs/images/check.jpg)
+![Archivbild aus RC2 vor der manuellen GitHub-Abfrage](docs/images/check.jpg)
+
+Unter Linux bestanden 109 Tests des öffentlichen Quellstands. Nur die Windows-Dateisperre wurde übersprungen. Der interne Windows-Test umfasste 107 bestandene und drei dateisystembedingt übersprungene Tests. Alle 205 installierten Dateien im Inventar stimmten mit ihren Prüfsummen überein. Beim isolierten Wechsel RC3 → RC4 → RC3 blieb der JSON-Export aus synthetischen Eingaben bytegleich. Der Test verwendete lokale Pakete. Ein signiertes Online-Update und ein frisches Standardkonto ohne Entwicklerwerkzeuge sind noch zu prüfen. Öffentlicher Quellcode und interner Build unterscheiden sich bei Testdaten und privaten Referenzen.
 
 Zum Wechsel zwischen Quellständen einen separaten Ordner verwenden. Layouts und Berichte vorher außerhalb des Projekts sichern. Bei Problemen die frühere Umgebung verwenden. Eine Veröffentlichung als Windows-Installer setzt Windows-Tests, geprüfte Rechte, Herstellerzertifikat und getestete Wiederherstellung voraus.
 

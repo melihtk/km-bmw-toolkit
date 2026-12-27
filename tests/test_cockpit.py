@@ -28,7 +28,7 @@ class CockpitTest(unittest.TestCase):
         m=patch("kmtoolkit.desktop.QSettings",return_value=self.pref)
         m.start()
         self.addCleanup(m.stop)
-        self.w=Manager()
+        self.w=Manager(internal=True)
         self.w.resize(1120,760)
         self.w.show()
         self.addCleanup(self.w.close)

@@ -22,7 +22,7 @@ class DesktopTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        self.w = Manager()
+        self.w = Manager(internal=True)
         self.w.show()
         self.addCleanup(self.w.close)
         self.xml = self.root / "synthetisch.xml"

@@ -16,7 +16,9 @@ HUS = {"HU_NBT", "HU_NBT2", "HU_CIC", "HU_ENTRY", "HU_ENTRYNAV", "HU_ENTRYNAV2",
 KINDS = {"HWEL", "BTLD", "CAFD", "IBAD", "SWFL", "SWFK"}
 FIELDS = {"processClass", "id", "mainVersion", "subVersion", "patchVersion"}
 
-class NoDTD(ET.TreeBuilder):
+from . import limits
+
+class NoDTD(limits.Bounded):
     def doctype(self, name, pubid, system):
         raise ValueError("DOCTYPE/DTD wird nicht verarbeitet.")
 
@@ -87,6 +89,8 @@ def parse_svt_bytes(raw: bytes) -> Headunit:
     ecu = candidates[0]
     addresses = single(ecu, "diagnosticAddresses")
     offsets = tuple(a.get("physicalOffset", "").upper() for a in children(addresses, "diagnosticAddress"))
+    if len(offsets)>64 or len(children(single(ecu,"standardSVK"),"partIdentification"))>limits.REFERENCES:
+        raise ValueError("Zu viele SVT-Adressen oder Teile.")
     if not offsets or len(offsets) != len(set(offsets)) or not all(re.fullmatch(r"[0-9A-F]{1,4}", v) for v in offsets):
         raise ValueError("Diagnoseadresse unvollständig/mehrdeutig.")
     svk = single(ecu, "standardSVK")

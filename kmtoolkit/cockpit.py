@@ -1,5 +1,6 @@
 """Lightweight Qt graphics for the offline desktop. No timers at rest."""
 import sys
+from .limits import tooltip
 from PySide6.QtCore import Qt, QRectF, QPointF, QVariantAnimation, QEasingCurve, QAbstractTableModel
 from PySide6.QtGui import (QPainter, QColor, QPen, QPainterPath, QLinearGradient,
                            QRadialGradient, QIcon, QPixmap, QFont)
@@ -121,7 +122,7 @@ class Source(QPushButton):
 
     def bind(self,path):
         self.path = path
-        self.setToolTip(str(path) if path else self.description)
+        self.setToolTip(tooltip(path) if path else self.description)
         self.setAccessibleDescription(self.toolTip())
         self.update()
 
@@ -276,8 +277,9 @@ class FileModel(QAbstractTableModel):
             versions=r["other_versions"]
             if role == Qt.ItemDataRole.DisplayRole:
                 versions=[v.rsplit(".",1)[-1] for v in versions]
-            return (r["filename"],r["status"].capitalize(),", ".join(sources),
+            cell = (r["filename"],r["status"].capitalize(),", ".join(sources),
                     ", ".join(versions) or "—")[col]
+            return tooltip(cell) if role==Qt.ItemDataRole.ToolTipRole else cell
 
 
 

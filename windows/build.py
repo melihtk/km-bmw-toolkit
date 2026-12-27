@@ -1,0 +1,72 @@
+"""Invoke from a clean Windows x64 CPython 3.12 build environment."""
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import platform
+import zipfile
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from kmtoolkit.releases import VERSION
+
+def run(*args):
+    subprocess.run([str(a) for a in args],cwd=ROOT,check=True)
+
+
+def build():
+    if sys.platform!="win32" or platform.machine().lower()!="amd64" or sys.version_info[:2]!=(3,12) or sys.maxsize<=2**32:
+        raise SystemExit("Windows x64 und CPython 3.12 x64 erforderlich")
+    root=ROOT/"out"
+    root.mkdir(exist_ok=True)
+    dest=root/VERSION
+    if dest.exists():
+        raise SystemExit("Vorhandenen Build erhalten. In frischem Ordner bauen.")
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        work=Path(tmp)
+        out=work/"release"
+        base=[sys.executable,"-m","PyInstaller","--windowed","--noupx","--specpath",work,
+              "--distpath",out,"--workpath",work/"work","--paths",ROOT]
+        def data(src,sub):
+            return ["--add-data",str(src)+";"+sub]
+        app="KM-BMW-Toolkit"
+        run(*base,"--onedir","--name",app,
+            ROOT/"windows/start.py")
+        run(out/app/(app+".exe"),"--smoke-test")
+        for folder in ("LICENSES",):
+            shutil.copytree(ROOT/folder,out/app/folder)
+        shutil.copy2(ROOT/"KUNDENMODUS.md",out/app)
+        from importlib.metadata import distribution
+        import json
+        licenses=out/app/"LICENSES"
+        shutil.copy2(Path(sys.base_prefix)/"LICENSE.txt",licenses/"Python.txt")
+        packages=[]
+        for name in ("PySide6-Essentials","shiboken6","pyinstaller"):
+            d=distribution(name)
+            packages.append(dict(name=name,version=d.version,license=d.metadata.get("License-Expression") or d.metadata.get("License") or "prüfen"))
+            for i,f in enumerate(d.files or []):
+                if ".dist-info/" in str(f) and ("license" in str(f).lower() or "notice" in str(f).lower()):
+                    shutil.copy2(d.locate_file(f),licenses/(name+"-"+str(i)+"-"+f.name))
+        inventory={p.relative_to(out/app).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
+                   for p in sorted((out/app).rglob("*")) if p.is_file()}
+        (out/app/"SBOM.json").write_text(json.dumps(dict(python=platform.python_version(),
+             packages=packages,files_sha256=inventory),indent=2),encoding="utf-8")
+        payload=work/"payload.zip"
+        with zipfile.ZipFile(payload,"w",zipfile.ZIP_DEFLATED) as z:
+            for path in sorted((out/app).rglob("*")):
+                if path.is_file():
+                    z.write(path,path.relative_to(out/app))
+        checksum=work/"payload.sha256"
+        checksum.write_text(hashlib.sha256(payload.read_bytes()).hexdigest())
+        prefix=f"{app}-{VERSION}-win-x64"
+        run(*base,"--onefile","--name",prefix+"-Setup",*data(payload,"."),*data(checksum,"."),ROOT/"windows/setup.py")
+        shutil.copyfile(payload,out/(prefix+"-Portable.zip"))
+        (out/"SHA256SUMS").write_text("".join(hashlib.sha256(f.read_bytes()).hexdigest()+"  "+f.name+"\n" for f in sorted(out.iterdir()) if f.is_file()))
+        out.rename(dest)
+    print(dest)
+
+if __name__=="__main__":
+    build()
