@@ -1,0 +1,4 @@
+Zeit [s];Uhrzeit;Drehzahl [U/min];Geschwindigkeit [km/h];Kühlmittel [°C];Ansaugluft [°C]
+0,000;10:00:00.000;810,0;0;41;22
+0,350;10:00:00.350;950,0;2;41;
+1,000;10:00:01.000;1200,0;5;41;22

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="340" viewBox="0 0 1440 340" role="img" aria-label="KM BMW Toolkit – Instrumentenlabor und Dateianalyse">
+<defs>
+<linearGradient id="bg"><stop stop-color="#0a0d12"/><stop offset=".68" stop-color="#191e27"/><stop offset="1" stop-color="#090b10"/></linearGradient>
+<linearGradient id="red"><stop stop-color="#ff344c"/><stop offset="1" stop-color="#9b1027"/></linearGradient>
+<pattern width="38" height="38" patternUnits="userSpaceOnUse" id="grid"><path d="M38 0H0V38" stroke="#a8b6ce" stroke-opacity=".07" fill="none"/></pattern>
+</defs>
+<rect width="1440" height="340" rx="22" fill="url(#bg)"/>
+<path d="M760 0H1440V340H650Z" fill="url(#grid)"/>
+<g fill="none" transform="translate(1190 266)">
+<path d="M-253 0a253 253 0 0 1 506 0" stroke="#465365" stroke-width="15" stroke-dasharray="2 12"/>
+<path d="M-218 0a218 218 0 0 1 436 0" stroke="#303844" stroke-width="34"/>
+<path d="M-218 0a218 218 0 0 1 356-169" stroke="url(#red)" stroke-width="34"/>
+<path d="M-175 0a175 175 0 0 1 350 0" stroke="#8593a6" stroke-width="2"/>
+<path d="M-10-7L124-152 10 7Z" fill="#ff4455"/><circle r="21" fill="#161c26" stroke="#fff" stroke-width="5"/>
+</g>
+<g font-family="Arial, sans-serif" fill="#fff">
+<path d="M66 94l18-43h15L81 94zm25 0 18-43h15l-18 43zm25 0 18-43h15l-18 43z" fill="#ff354c"/>
+<text x="162" y="85" font-size="29" font-weight="700" letter-spacing="6">KM MOTOREN</text>
+<text x="60" y="209" font-weight="900" font-size="99" letter-spacing="-4">KM BMW TOOLKIT</text>
+<text x="68" y="278" font-size="28" fill="#bec8d9" letter-spacing="2">Instrumentenlabor  /  Dateianalyse  /  Developer Preview</text>
+</g></svg>

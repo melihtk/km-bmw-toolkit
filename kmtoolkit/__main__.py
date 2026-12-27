@@ -1,14 +1,17 @@
-"""Run with python -m kmtoolkit. Everything here runs offline."""
+"""Run with python -m kmtoolkit. Network access only on explicit update request."""
 import argparse
 from pathlib import Path
 from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
-from . import headunits as hu, layout, id4
+from . import headunits as hu, layout, id4, dashboard
 
 
 def main():
     parser = argparse.ArgumentParser(description="KM BMW TOOLKIT · Offline-Entwicklung")
     commands = parser.add_subparsers(dest="command")
+    commands.add_parser("doctor", help="Lokale Desktop-Abhängigkeiten prüfen")
+    desktop = commands.add_parser("desktop", help="Headunit-Verwaltung öffnen")
+    desktop.add_argument("--smoke-test", action="store_true", help="Fenster prüfen und schließen")
     commands.add_parser("profiles", help="Entwicklungsstand pro System")
     for action, description in (("preview", "Synthetische Messwerte anzeigen"),
                                 ("export", "Neues Entwicklerarchiv schreiben")):
@@ -18,6 +21,9 @@ def main():
             task.add_argument("file", type=Path)
         else:
             task.add_argument("--frame", type=int, default=0, help="Messpunkt 0 bis 120")
+    visual = commands.add_parser("dashboard", help="Interaktive Offline-Instrumentenvorschau erzeugen")
+    visual.add_argument("profile", choices=hu.BY_ID)
+    visual.add_argument("file", type=Path)
     resources = commands.add_parser("id4-layout", help="Menü und Ressourcen in neuem Ordner erzeugen")
     resources.add_argument("folder", type=Path)
     test = commands.add_parser("id4-check", help="KM-Menü prüfen und Eingaben simulieren")
@@ -25,7 +31,16 @@ def main():
     test.add_argument("events", nargs="*", help="open left right press back menu lose")
     args = parser.parse_args()
     try:
-        if args.command == "id4-layout":
+        if args.command == "doctor":
+            from .doctor import check
+            return check()
+        if args.command == "desktop":
+            from .desktop import run
+            return run(args.smoke_test)
+        if args.command == "dashboard":
+            dashboard.export(args.profile, args.file)
+            print(f"Offline-Dashboard in {args.file}. Nur Simulation, kein Fahrzeuginstaller.")
+        elif args.command == "id4-layout":
             layout.build(args.folder)
             id4.inspect(args.folder)
             print(f"Vier KM-Menüseiten in {args.folder}. Ohne App-Registrierung.")
@@ -62,4 +77,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

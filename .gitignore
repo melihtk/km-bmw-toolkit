@@ -13,3 +13,13 @@ build/
 *.pem
 .env
 private/
+
+.venv/
+.km-venv/
+*.trc
+*.ncd
+*.pfx
+*.key
+*.dmp
+*.svt
+*.tal

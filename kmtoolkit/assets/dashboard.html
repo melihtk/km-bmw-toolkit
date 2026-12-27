@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>KM BMW Toolkit | Instrumentenlabor</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1114;--panel:#171d22;--line:#323b43;--text:#f2f6f7;--muted:#a8b7c1;--amber:#f9ad55;--red:#e2493f;--blue:#8dc4e5;--green:#80c8bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 100% 0,#22313a 0,transparent 36%),var(--bg);color:var(--text);font-family:Segoe UI,system-ui,sans-serif;font-variant-numeric:tabular-nums}button,select,input{font:inherit}button,select{background:#1d252c;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:11px 15px;cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:3px}button:hover,select:hover{border-color:var(--blue)}.app{max-width:1450px;margin:auto;padding:28px 40px 42px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding-bottom:23px}.brand{display:flex;align-items:center;gap:13px;font-weight:780;letter-spacing:1.6px}.logo{height:39px;width:50px;border-left:5px solid var(--red);background:#f4f3ef;color:#171c20;display:grid;place-items:center;font-size:23px;letter-spacing:-3px;font-style:italic;padding-right:3px}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:2px;margin-top:3px}.status{border:1px solid #73532d;border-radius:20px;padding:8px 13px;color:var(--amber);font-size:12px;font-weight:700;letter-spacing:.5px;white-space:nowrap;display:flex;gap:8px;align-items:center}.dot{width:7px;height:7px;background:var(--amber);border-radius:50%}.headline{display:grid;grid-template-columns:1fr auto;align-items:end;gap:15px;margin:27px 0 18px}.eyebrow{color:var(--blue);font-size:11px;letter-spacing:2.2px;font-weight:700;text-transform:uppercase}.headline h1{font-size:clamp(29px,4vw,47px);letter-spacing:-1.5px;line-height:1.05;margin:10px 0 8px;font-weight:650}.sub{color:var(--muted);margin:0;font-size:14px;line-height:1.5}.select{display:flex;flex-direction:column;gap:7px;color:var(--muted);font-size:11px;letter-spacing:.4px}.select select{font-size:14px;letter-spacing:0;min-width:270px}.notice{background:#261e19;border-left:3px solid var(--amber);padding:10px 13px;color:#f0d2b2;font-size:12px;line-height:1.5;border-radius:0 6px 6px 0}.notice strong{color:var(--amber)}.toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin:22px 0 12px}.tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs button{border:1px solid transparent;background:transparent;color:var(--muted);padding:10px 14px}.tabs button[aria-selected="true"]{background:#202a32;color:var(--text);border-color:#3a4b56;border-bottom:2px solid var(--blue)}.source{display:flex;gap:4px}.source button{font-size:12px;padding:9px 13px;color:var(--muted)}.source button[aria-pressed="true"]{color:var(--text);border-color:var(--amber)}.meter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.meter{position:relative;background:linear-gradient(145deg,#1d242a,#151b20);border:1px solid var(--line);border-radius:15px;min-height:180px;padding:17px 19px 13px;overflow:hidden}.meter:first-child{border-top:2px solid var(--red)}.meter .label{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.2px}.meter .tag{font-size:9px;letter-spacing:.6px;color:var(--amber);white-space:nowrap}.reading{display:flex;align-items:baseline;gap:8px;margin:17px 0 5px}.reading b{font-size:clamp(30px,3.8vw,48px);font-weight:550;letter-spacing:-1.6px;line-height:1.05}.reading span{font-size:12px;color:var(--muted)}.bar{margin-top:13px;background:#303940;height:4px;border-radius:4px;overflow:hidden}.bar i{display:block;background:linear-gradient(90deg,#6e8aa0,var(--blue));height:100%;transition:width .14s linear}.meter:first-child .bar i{background:linear-gradient(90deg,#a6514c,var(--red))}.meter svg{width:100%;height:34px;margin-top:12px;display:block}.meter svg .base{stroke:#3b444a;stroke-width:1}.meter svg .spark{fill:none;stroke:var(--blue);stroke-width:1.5;vector-effect:non-scaling-stroke}.meter:first-child svg .spark{stroke:var(--red)}.deck{display:flex;align-items:center;gap:13px;margin:14px 0 24px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.deck button{font-size:13px;min-width:92px}.deck input{flex:1;accent-color:var(--blue);min-width:30px}.deck output{min-width:74px;font-size:12px;color:var(--muted);text-align:right}.deck button:disabled,.deck input:disabled{opacity:.5;cursor:default}.evidence{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:24px 0}.info{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}.info h2{font-size:14px;margin:0 0 12px;letter-spacing:.3px}.info p{font-size:13px;color:var(--muted);line-height:1.55;margin:5px 0 8px}.info strong{color:var(--text)}.badge{display:inline-flex;font-size:11px;letter-spacing:.2px;border:1px solid #536474;color:#b9daef;border-radius:20px;padding:5px 8px;white-space:nowrap}.badge.lab{border-color:#876333;color:var(--amber)}.badge.open{color:var(--muted);border-color:#484e53}.matrix summary{cursor:pointer;font-size:15px;font-weight:650;padding:16px 0;border-top:1px solid var(--line)}.table-wrap{overflow:auto;max-height:430px;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}th,td{padding:10px 12px;border-bottom:1px solid var(--line)}th{position:sticky;top:0;background:#262e34;color:var(--muted);z-index:1}td{color:var(--muted)}td:first-child{color:var(--text);font-weight:600}tr[data-current="true"]{background:#243643}tfoot td{color:var(--amber)}.footer{margin-top:26px;color:var(--muted);font-size:11px;line-height:1.6}.footer p{margin:4px 0}
+@media(max-width:850px){.app{padding:20px}.headline{grid-template-columns:1fr}.select select{min-width:auto;width:100%}.meter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.evidence{grid-template-columns:1fr}.top{align-items:flex-start}}@media(max-width:470px){.app{padding:14px}.top{flex-direction:column;gap:12px}.meter{min-height:160px;padding:13px}.meter-grid{gap:7px}.meter .label{font-size:10px;display:block}.meter .tag{display:block;margin-top:4px}.reading{gap:3px}.reading b{font-size:28px}.reading span{font-size:10px}.tabs button{font-size:12px;padding:8px}.deck{gap:6px;padding:9px}.deck output{min-width:50px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#compact{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;background:#100d0a;color:#ffae60;margin:12px 0;padding:12px;border-radius:8px;font:600 15px monospace}
+#compact span{padding:6px;border-bottom:2px solid #623617}
+#layoutBar,#layoutActions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#layoutBar select,#editor select{width:auto;max-width:100%;padding:8px}
+#slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+#slots label{display:grid;gap:4px;font-size:12px}
+#editor[hidden],.select[hidden]{display:none}
+#layoutMsg{color:#ffc098;font-size:13px}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top">
+<div class="brand"><div class="logo" aria-hidden="true">KM</div><div>KM MOTOREN<small>BMW TOOLKIT / INSTRUMENTENLABOR</small></div></div>
+<div class="status"><span class="dot"></span><span id="status">SIMULATION · OFFLINE</span></div>
+</header>
+<div id="layoutBar"><label for="layout">Lokales Layout</label><select id="layout"><option value="standard">Standard · Headunits</option></select></div>
+<section class="headline">
+<div><div class="eyebrow">01 / Instrumente</div><h1 id="profileTitle">Instrumente</h1><p class="sub">Lokale Vorschau · Keine Fahrzeugverbindung.</p></div>
+<label id="huPicker" class="select" for="profile">HEADUNIT-ENTWICKLUNGSPROFIL<select id="profile"></select></label>
+</section>
+<div class="notice" role="note"><strong id="sourceNotice">SIMULATION</strong> <span id="noticeText">Frei erzeugte Werte, keine Messung. Leistung und Drehmoment sind rein illustrativ.</span></div>
+<section class="toolbar">
+<div class="tabs" role="tablist" aria-label="Instrumentenseiten" id="tabs"></div>
+<div class="source" role="group" aria-label="Datenquelle"><button id="demo" aria-pressed="true">Testdaten</button><button id="actual" aria-pressed="false">Echte Werte</button></div>
+</section>
+<section id="editor" class="info" hidden>
+<h2 id="editTitle"></h2><p>Sechs Plätze pro Seite. „Leer“ entfernt eine Karte. JSON speichert alle Seiten lokal. Kein Transfer ins Kombiinstrument.</p>
+<p>Kompaktansicht · erste drei belegte Plätze · freie Vorschau ohne OEM-Maßstab</p>
+<div id="compact"></div><div id="slots"></div>
+<div id="layoutActions"><button id="undo">Rückgängig</button><button id="saveLayout">JSON exportieren</button>
+<button id="loadLayout">JSON laden</button><input hidden type="file" accept=".json" id="openLayout">
+<span role="status" id="layoutMsg"></span></div>
+<details><summary>Sensoren und Funktionen · Quellen und Teststatus</summary>
+<p>Die Quellen sind Prüfkandidaten. Simulationen verwenden ausschließlich Testdaten.</p>
+<div style="overflow:auto"><table><thead><tr><th>Kanal</th><th>Einheit</th><th>Zielprofil</th><th>Quelle / Kandidat</th><th>Verfügbarkeit</th><th>Teststatus</th></tr></thead><tbody id="signals"></tbody></table></div></details></section>
+<section class="meter-grid" id="meters" aria-label="Messwerte" role="tabpanel"></section>
+<div class="info" hidden id="logBox">
+<button id="loadLog">E46-Protokoll öffnen</button>
+<input hidden id="logInput" type="file" accept=".csv">
+<p>Nur eigene oder freigegebene CSV-Dateien. Herkunft und Fahrzeug ungeprüft. Wiedergabe mit zwei Zeilen/s unabhängig von der Aufnahmerate.</p>
+<details><summary>Format und Grenzen</summary><p>Zeit [s], Uhrzeit und mindestens ein bekannter Kanal mit Einheit. Trennung mit Semikolon und Dezimalkomma oder Komma und Dezimalpunkt. UTF-8, höchstens 2 MiB und 12 000 Zeilen. Nur einfache Felder. Beispiel im Paket unter docs/E46-Simulation.csv.</p></details></div>
+<div class="info"><button id="csvBtn">CSV-Replay · Simulation</button>
+<input type="file" id="csvInput" accept=".csv" hidden>
+<span id="csvMsg" role="status"></span>
+<details><summary>Virtuelle Eingaben · 2 Hz</summary>
+<p>UTF-8, Dezimalpunkt, 2 bis 1200 Zeilen im Abstand von 0,5 s ab 0. Fehlende Werte leer lassen. Nur lokale Vorschau. Ein Wechsel der Datenquelle beendet den Replay.</p>
+<code style="overflow-wrap:anywhere">s;rpm_Umin;speed_kmh;coolant_C;oil_C</code>
+</details></div><div class="deck"><button id="play" aria-pressed="false">▶ Start</button><label for="frame" hidden>Messposition</label><input id="frame" aria-label="Messposition" type="range" min="0" max="120" value="0"><output id="time" for="frame">0,0 s</output></div>
+<div class="evidence">
+<article class="info"><h2>Plattformstatus</h2><span class="badge" id="stage"></span><p id="note"></p></article>
+<article class="info"><h2>Anbindung &amp; nächster Nachweis</h2><p><strong id="adapter"></strong></p><p id="next"></p><p>Live-Daten: nicht geprüft · Fahrzeuginstallation: nicht freigegeben</p></article>
+</div>
+<details class="matrix"><summary>17 Entwicklungsprofile / Kompatibilitätsübersicht</summary>
+<p class="sub">Desktop-Vorschau für alle 17 Profile. Keine der Plattformen ist zur Fahrzeuginstallation freigegeben.</p>
+<div class="table-wrap"><table><thead><tr><th>Headunit</th><th>Entwicklungsstand</th><th>Adapter</th><th>Live-Daten</th><th>Installation</th></tr></thead><tbody id="matrix"></tbody></table></div></details>
+<footer class="footer"><p>KM Instrumente · Unabhängige Entwicklungs-Vorschau, kein BMW-Produkt, kein ENET-, USB- oder Firmware-Installer.</p><p>Skalen dienen nur der Darstellung. Keine Diagnose- oder Wartungsgrenzwerte. Keine Netzwerkverbindungen.</p></footer>
+</main>
+<script type="application/json" id="kmData">%%KM_DATA%%</script>
+<script>
+"use strict";
+const d=JSON.parse(document.getElementById("kmData").textContent), $=id=>document.getElementById(id);
+const state={profile:d.initial,page:Object.keys(d.pages)[0],index:0,source:"synthetic",timer:null};
+const node=(tag,text,cls)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;};
+const svgNode=name=>document.createElementNS("http://www.w3.org/2000/svg",name);
+const fmt=(v,p)=>typeof v==="number"&&Number.isFinite(v)?v.toLocaleString("de-DE",{minimumFractionDigits:p,maximumFractionDigits:p}):"—";
+const norm=(v,c)=>Math.max(0,Math.min(1,(v-c.low)/(c.high-c.low)));
+const setPressed=(id,val)=>$(id).setAttribute("aria-pressed",String(val));
+function stop(){if(state.timer!==null)clearInterval(state.timer);state.timer=null;$("play").textContent="▶ Start";setPressed("play",false);}
+const standard=d.pages, sessions=new Map();
+let vehicle=null, custom, schema, names, historyStack, options;
+for(const [id,spec] of Object.entries(d.vehicles)){
+ const option=node("option",spec.title);option.value=id;$("layout").append(option);
+ sessions.set(id,{pages:spec.pages,history:[]});
+}
+const active=()=>Boolean(vehicle);
+function signalTable(){
+ $("signals").replaceChildren();
+ function row(name,unit,source,local=false){
+  const tr=node("tr");
+  for(const v of [name,unit,vehicle.title,source,local?"Lokal verfügbar":"Nicht verfügbar",local?"Offline geprüft":"Am Fahrzeug ungeprüft"])tr.append(node("td",v));
+  $("signals").append(tr);
+ }
+ for(const [key,s] of Object.entries(vehicle.sensors))row(d.channels[key].title,s.unit,"Keine Daten · "+s.candidate);
+ for(const [name,reason] of Object.entries(vehicle.features))row(name,"—",reason);
+ row("Seiten, JSON und Rücknahme","—","Lokale Layoutdatei",true);
+}
+const msg=t=>$("layoutMsg").textContent=t;
+function updateLayout(next,notice,remember=true){
+ if(remember){historyStack.push([custom,state.page]);if(historyStack.length>50)historyStack.shift();}
+ custom=next;sessions.get($("layout").value).pages=next;d.pages=custom;page(state.page);msg(notice);
+}
+function edit(){
+ if(!active())return;
+ $("editTitle").textContent=state.page+" · Karten wählen";
+ $("slots").replaceChildren();$("undo").disabled=!historyStack.length;
+ custom[state.page].forEach((key,i)=>{
+  const label=node("label","Platz "+(i+1)),sel=node("select");
+  for(const k of ["",...options]){
+   const opt=node("option",k?d.channels[k].title+" · "+d.channels[k].unit:"Leer");opt.value=k;sel.append(opt);
+  }
+  sel.value=key||"";sel.onchange=()=>{
+   const list=custom[state.page].slice(),other=list.indexOf(sel.value);
+   if(other>=0)list[other]=key;
+   list[i]=sel.value||null;
+   if(!list.some(Boolean)){sel.value=key;msg("Mindestens eine Karte pro Seite.");return;}
+   updateLayout({...custom,[state.page]:list},"Lokal geändert · zum Behalten exportieren");
+   $("slots").children[i].children[0].focus();
+  };
+  label.append(sel);$("slots").append(label);
+ });
+}
+$("undo").onclick=()=>{
+ if(!active()||!historyStack.length)return;
+ const [prior,name]=historyStack.pop();state.page=name;updateLayout(prior,"Letzte lokale Änderung zurückgenommen",false);
+};
+$("saveLayout").onclick=()=>{
+ const json=JSON.stringify({schema,pages:custom},null,2);
+ const link=node("a");link.href=URL.createObjectURL(new Blob([json],{type:"application/json"}));
+ link.download="KM-"+schema.split("/")[0]+".json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+ msg("Download angefordert · nur Layoutdaten");
+};
+$("loadLayout").onclick=()=>$("openLayout").click();
+$("openLayout").onchange=async event=>{
+ const original=vehicle,input=event.target,file=input.files[0];input.value="";
+ if(!file)return;
+ try{
+  if(file.size>16384)throw Error();
+  const x=JSON.parse(await file.text());
+  if(x.schema!==schema||Object.keys(x).length!==2||Object.keys(x.pages).length!==names.length)throw Error();
+  const clean={};
+  for(const name of names){
+   const a=x.pages[name];
+   if(!Array.isArray(a)||a.length!==6||!a.some(Boolean)||!a.every(k=>k===null||options.includes(k))
+     ||new Set(a.filter(Boolean)).size!==a.filter(Boolean).length)throw Error();
+   clean[name]=a;
+  }
+  if(active()&&vehicle===original)updateLayout(clean,"Lokale Seiten geladen");
+ }catch{msg("Ungültige Layoutdatei · Seiten unverändert");}
+};
+function profile(){
+ if(active()){
+  $("profileTitle").textContent=vehicle.title;$("stage").textContent="Layout · offline";
+  $("note").textContent="Manuelle Auswahl, Fahrzeug und Kombivariante ungeprüft.";
+  $("adapter").textContent="Kein OEM-LCD-Adapter bestätigt";
+  $("next").textContent="Eine Fahrzeugmessung und die Zuordnung der Signale stehen aus.";
+  [...$("matrix").rows].forEach(row=>row.dataset.current="false");return;
+ }
+ const p=d.profiles.find(p=>p.key===state.profile);
+ $("profileTitle").textContent=p.name;$("stage").textContent=p.stage;
+ $("stage").className="badge "+(p.stage==="QNX-Labor"?"lab":p.stage==="Noch offen"?"open":"");
+ $("note").textContent=p.note;$("adapter").textContent=p.adapter;$("next").textContent=p.next;
+ [...$("matrix").rows].forEach(row=>row.dataset.current=String(row.dataset.profile===p.key));
+}
+function render(){
+ const imported=state.source==="log", isDemo=imported||state.source==="synthetic", f=d.frames[state.index];
+ const pageKeys=d.pages[state.page];$("meters").replaceChildren();
+ if(active()){
+  $("compact").replaceChildren();
+  for(const key of pageKeys.filter(Boolean).slice(0,3)){
+   const c=d.channels[key],val=isDemo?f.values[key]:undefined;
+   $("compact").append(node("span",c.title+"  "+fmt(val,c.precision)+" "+c.unit));
+  }
+  $("compact").append(node("strong",imported?"DATEI · UNGEPRÜFT":isDemo?"SIMULATION":"KEINE DATEN"));
+ }
+ for(const key of pageKeys){
+   if(!key)continue;
+   const c=d.channels[key], v=isDemo?f.values[key]:undefined;
+   const box=node("article",undefined,"meter"), label=node("div",undefined,"label");
+   label.append(node("span",key==="boost"?"Ladedruck (Demo)":c.title),node("span",typeof v==="number"?(imported?"DATEI":d.frames===synthetic?"DEMO":"CSV · SIMULATION"):"NICHT VERFÜGBAR","tag"));box.append(label);
+   const reading=node("div",undefined,"reading");reading.append(node("b",fmt(v,c.precision)),node("span",typeof v==="number"?c.unit:""));box.append(reading);
+   const bar=node("div",undefined,"bar"), inner=node("i");inner.style.width=typeof v==="number"?(100*norm(v,c))+"%":"0%";bar.append(inner);box.append(bar);
+   const svg=svgNode("svg");svg.setAttribute("viewBox","0 0 200 34");svg.setAttribute("preserveAspectRatio","none");svg.setAttribute("aria-hidden","true");
+   const base=svgNode("line");base.setAttribute("x1","0");base.setAttribute("x2","200");base.setAttribute("y1","33");base.setAttribute("y2","33");base.setAttribute("class","base");svg.append(base);
+   if(isDemo){
+     const first=Math.max(0,state.index-30), points=d.frames.slice(first,state.index+1).map((a,i)=>typeof a.values[key]==="number"?[200*(i/(Math.max(1,state.index-first))),31-28*norm(a.values[key],c)].join(","):null).filter(Boolean);
+     if(points.length>1&&points.length===state.index-first+1){const line=svgNode("polyline");line.setAttribute("points",points.join(" "));line.setAttribute("class","spark");svg.append(line);}
+   }box.append(svg);
+   if(active())box.append(node("small",vehicle.title+" · "+c.unit+" · "+(typeof v==="number"?(imported?"Datei":d.frames===synthetic?"Testdaten":"CSV-Simulation"):"Keine Daten")+" · "+vehicle.sensors[key].candidate+" · Fahrzeug ungeprüft"));
+   $("meters").append(box);
+ }
+ $("frame").value=state.index;$("time").textContent=isDemo?fmt(f.seconds,imported?3:1)+" s":"—";
+}
+function page(name){state.page=name;edit();[...$("tabs").children].forEach(b=>{b.setAttribute("aria-selected",String(b.dataset.page===name));b.tabIndex=b.dataset.page===name?0:-1;});render();}
+const synthetic=d.frames;
+let loadTicket=0;
+function parseReplay(raw){
+ const lines=raw.trim().split(/\r?\n/);
+ if(lines.shift()!=="s;rpm_Umin;speed_kmh;coolant_C;oil_C")throw Error("Spalten und Einheiten prüfen.");
+ if(lines.length<2||lines.length>1200)throw Error("2 bis 1200 Datenzeilen erforderlich.");
+ return lines.map((line,i)=>{
+  const cells=line.split(";"),values={};
+  const fail=()=>{throw Error("Zeile "+(i+2)+" · Zeit, Werte oder Bereich prüfen.");};
+  if(cells.length!==5||!/^\d+(?:\.\d+)?$/.test(cells[0])||Number(cells[0])!==i/2)fail();
+  ["rpm","speed","coolant","oil"].forEach((key,j)=>{
+   const v=cells[j+1],c=d.channels[key];
+   if(v==="")return;
+   if(!/^-?\d+$/.test(v)||Number(v)<c.low||Number(v)>c.high)fail();
+   values[key]=Number(v);
+  });
+  if(!Object.keys(values).length)fail();
+  return {seconds:i/2,values};
+ });
+}
+$("csvBtn").onclick=()=>$("csvInput").click();
+$("csvInput").onchange=async event=>{
+ const input=event.target,file=input.files[0];input.value="";
+ if(!file)return;
+ source("unavailable");
+ const token=loadTicket;
+ try{
+  if(file.size>131072)throw Error("Maximal 128 KiB.");
+  const rows=parseReplay(await file.text());
+  if(token!==loadTicket)return;
+  source("synthetic",rows);
+ }catch(e){if(token===loadTicket)$("csvMsg").textContent="CSV abgelehnt · "+e.message;}
+};
+function parseLog(raw){
+ const lines=raw.replace(/^\uFEFF/,"").trimEnd().split(/\r?\n/);
+ const sep=lines[0].includes(";")?";":",";
+ const header=lines.shift().split(sep).map(x=>x.trim().replace(/^"([^"]*)"$/,"$1"));
+ if(header[0]!=="Zeit [s]"||header[1]!=="Uhrzeit"||header.length>128||!lines.length||lines.length>12000)throw Error("Kopfzeile oder Zeilenzahl prüfen.");
+ const aliases=new Map([
+  ["Drehzahl [U/min]","rpm"],["Motordrehzahl [U/min]","rpm"],["Drehzahl [rpm]","rpm"],
+  ["Geschwindigkeit [km/h]","speed"],["Fahrzeuggeschwindigkeit [km/h]","speed"],
+  ["Kühlmittel [°C]","coolant"],["Kühlmitteltemperatur [°C]","coolant"],
+  ["Ansaugluft [°C]","intake"],["Ansauglufttemperatur [°C]","intake"],
+  ["Öltemperatur [°C]","oil"],["Luftmasse [g/s]","air"],["Saugrohrdruck absolut [kPa]","map"],
+  ["Steuergerätespannung [V]","voltage"]]);
+ const keys=header.map(h=>aliases.get(h)),used=keys.filter(Boolean);
+ if(!used.length||new Set(used).size!==used.length)throw Error("Keine eindeutigen Kanäle mit passender Einheit.");
+ let last=-1,count=0;
+ const rows=lines.map((line,i)=>{
+  const cells=line.split(sep);
+  function fail(){throw Error("Zeile "+(i+2)+" · Zeit, Einheit oder Wertebereich prüfen.");}
+  function number(x){
+   const v=sep===";"?x.replace(",","."):x;
+   if(!/^-?\d+(?:\.\d+)?$/.test(v)||!Number.isFinite(Number(v)))fail();
+   return Number(v);
+  }
+  if(cells.length!==header.length||!/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?$/.test(cells[1]))fail();
+  const seconds=number(cells[0]),values={};
+  if(seconds<0||seconds<=last||seconds>86400)fail();
+  last=seconds;
+  keys.forEach((k,j)=>{
+   if(!k||!cells[j].trim())return;
+   const v=number(cells[j].trim()),c=d.channels[k];
+   if(v<c.low||v>c.high)fail();
+   values[k]=v;count++;
+  });
+  return {seconds,values};
+ });
+ if(!count)throw Error("Keine Messwerte.");
+ return {rows,ignored:header.length-2-used.length};
+}
+$("loadLog").onclick=()=>$("logInput").click();
+$("logInput").onchange=async e=>{
+ const file=e.target.files[0];e.target.value="";
+ if(!file||$("layout").value!=="e46")return;
+ source("unavailable");const token=loadTicket;
+ try{
+  if(file.size>2097152)throw Error("Maximal 2 MiB.");
+  const parsed=parseLog(await file.text());
+  if(token!==loadTicket)return;
+  source("log",parsed.rows);
+  $("csvMsg").textContent=parsed.rows.length+" Zeilen · übersprungene Spalten "+parsed.ignored;
+ }catch(error){if(token===loadTicket)$("csvMsg").textContent="Protokoll abgelehnt · "+error.message;}
+};
+function source(name,rows=null){
+ ++loadTicket;d.frames=rows||synthetic;state.index=0;$("frame").max=d.frames.length-1;
+ $("csvMsg").textContent=rows?"Simulation · "+rows.length+" Zeilen · 2 Hz":"";
+ stop();state.source=name;const demo=name==="synthetic";
+ setPressed("demo",demo);setPressed("actual",!demo);
+ $("status").textContent=demo?"SIMULATION · OFFLINE":"KEINE LIVE-DATEN · OFFLINE";
+ $("sourceNotice").textContent=demo?"SIMULATION":"ECHTE WERTE";
+ $("noticeText").textContent=demo?"Frei erzeugte Werte, keine Messung. Leistung und Drehmoment sind rein illustrativ.":"Kein Fahrzeug verbunden und keine Live-Schnittstelle freigegeben. Keine Ersatzwerte oder Schätzungen.";
+ if(rows){
+  $("status").textContent="CSV · SIMULATION · OFFLINE";
+  $("noticeText").textContent="Virtuelle CSV-Eingabe · keine Fahrzeugmessung. Fehlende Werte bleiben leer.";
+ }
+ if(name==="log"){
+  setPressed("actual",false);
+  $("status").textContent="DATEI · OFFLINE";
+  $("sourceNotice").textContent="IMPORT";
+  $("noticeText").textContent="Kein Livezugriff · Herkunft ungeprüft. Auch Simulationen sind möglich. Beispiel E46-Simulation.csv ist synthetisch.";
+ }
+ $("play").disabled=$("frame").disabled=!demo&&name!=="log";render();
+}
+for(const p of d.profiles){
+ const opt=node("option",p.name);opt.value=p.key;$("profile").append(opt);
+ const row=node("tr");row.dataset.profile=p.key;
+ for(const v of [p.name,p.stage,p.adapter,"Nicht geprüft","Nicht freigegeben"])row.append(node("td",v));
+ $("matrix").append(row);
+}
+$("profile").value=state.profile;$("profile").onchange=()=>{state.profile=$("profile").value;profile();render();};
+function tabs(){
+$("tabs").replaceChildren();
+for(const name of Object.keys(d.pages)){
+ const b=node("button",name);b.type="button";b.dataset.page=name;b.setAttribute("role","tab");b.addEventListener("click",()=>page(name));
+ b.addEventListener("keydown",event=>{const pages=Object.keys(d.pages);let i=pages.indexOf(name);if(event.key==="ArrowRight")i=(i+1)%pages.length;else if(event.key==="ArrowLeft")i=(i+pages.length-1)%pages.length;else return;event.preventDefault();page(pages[i]);$("tabs").children[i].focus();});$("tabs").append(b);
+}
+}
+tabs();
+$("layout").onchange=()=>{
+ const id=$("layout").value,session=sessions.get(id);
+ $("logBox").hidden=id!=="e46";
+ vehicle=session?d.vehicles[id]:null;
+ if(vehicle){
+  schema=vehicle.schema;options=Object.keys(vehicle.sensors);custom=session.pages;
+  historyStack=session.history;names=Object.keys(custom);signalTable();
+ }
+ msg("");d.pages=vehicle?custom:standard;$("editor").hidden=!vehicle;$("huPicker").hidden=!!vehicle;
+ state.page=Object.keys(d.pages)[0];tabs();profile();page(state.page);source(vehicle?"unavailable":"synthetic");
+};
+$("demo").onclick=()=>source("synthetic");$("actual").onclick=()=>source("unavailable");
+$("frame").oninput=()=>{state.index=Number($("frame").value);render();};
+$("play").onclick=()=>{
+ if(!["synthetic","log"].includes(state.source))return;
+ if(state.timer!==null){stop();return;}
+ if(state.index===d.frames.length-1)state.index=0;
+ $("play").textContent="❚❚ Pause";setPressed("play",true);
+ state.timer=setInterval(()=>{if(d.frames!==synthetic&&state.index===d.frames.length-1){stop();return;}state.index=(state.index+1)%d.frames.length;render();},500);
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
+profile();page(state.page);
+if(typeof location!=="undefined"){
+ const id=location.hash.slice(1)||"e46";
+ if(sessions.has(id)){$("layout").value=id;$("layout").onchange();}
+}
+</script>
+</body></html>

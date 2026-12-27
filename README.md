@@ -1,62 +1,118 @@
-# KM BMW Toolkit
+![KM MOTOREN – KM BMW Toolkit, Instrumentenlabor und Dateianalyse](docs/images/km.svg)
 
-KM Instrumente ist ein unabhängiges Entwicklungsprojekt für Fahrzeuganzeigen. Mit diesem Quellcode kannst du die Menüstruktur prüfen, die Bedienung simulieren und Messwerte mit Beispieldaten anzeigen. Die Werkzeuge arbeiten lokal und benötigen für die Vorschau keine Verbindung zum Fahrzeug.
+# KM BMW Toolkit · 2.3.0-rc2
 
-**NBT EVO ID4** · Im QNX-Labor lädt ein separates Testprogramm das KM-Modul. Beim Start der ID4-Oberfläche gab es einen Zugriff auf die KM-Anmeldedatei. Ein Start durch das Originalmenü, eine Anzeige der KM-Texte auf dem Serienbildschirm und die Bedienung am echten iDrive-Controller sind noch offen. Dieses Repository enthält keinen ENET-Installer.
+**Developer Preview** · Python 3.10–3.13 · Qt 6.8.3 · Offline-Dateianalyse
 
-## In zwei Minuten ausprobieren
+Gestalte Instrumentenseiten, spiele Messreihen aus CSV-Dateien ab und prüfe BMW-Dateilisten gegen lokale Bestände. Alle Beispiele laufen ohne Auto und ohne Diagnoseadapter. Das Toolkit liest weder Steuergeräte aus noch schreibt es ins Fahrzeug.
 
-Im Projektordner mit Python 3.10 oder neuer ausführen. Für die Vorschau reicht die Standardbibliothek.
+[Labor starten](#instrumentenlabor-starten) · [Desktop einrichten](#desktop-einrichten) · [Änderungen](CHANGELOG.md) · [Mitmachen](CONTRIBUTING.md) · [Fehler melden](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
-```sh
-python -m kmtoolkit profiles
-python -m kmtoolkit preview evo4 --frame 2
-python -m kmtoolkit id4-layout build/id4
-python -m kmtoolkit id4-check build/id4 open right press right press right press back
-```
+![Desktop mit den sieben Ansichten und vier Eingängen für SVT, TAL, Log und SWE](docs/images/desktop.jpg)
 
-Der letzte Befehl liest die erzeugte XML-Datei und die Titel aus dem Textarchiv. Er prüft die Verweise und simuliert die Auswahl der Reiter **Motor**, **Reise**, **Signale** und **Sport**. Mit `right` oder `left` bewegst du den Fokus, mit `press` öffnest du den Reiter. Nach `back`, `menu` oder `lose` bleiben Eingaben beim simulierten System. Mit `open` kehrst du zurück. Bei weiteren Versuchen genügt der letzte Befehl. Der Generator überschreibt keine vorhandenen Ordner.
+*Startansicht ohne Fahrzeugdaten. Ein ausgewähltes Profil bestätigt keine Hardware.*
 
-Die allgemeine Vorschau unter `preview` hat drei Messwertseiten mit je sechs Feldern. Die 121 Messpunkte sind frei erzeugt. Werte und Skalen sind keine Diagnose- oder Wartungsvorgaben.
+## Instrumentenlabor starten
 
-## Was der Menütest erkennt
-
-Der Befehl `id4-check` prüft die beiden KM-Bildflächen mit 1024 × 374 und 690 × 374 Pixeln. Er meldet unter anderem vertauschte Bilder, kaputte PNG-Daten, fehlende Feldnummern und überlappende Felder. Für die kompakte Ansicht wertet er die abweichenden Positionen der Schaltflächen und Beschriftungen aus. Der Test ist für die mitgelieferten KM-Formate ausgelegt.
-
-Im separaten QNX-Kontrollversuch hat dieselbe KM-Bibliothek beim gezielten Aufruf durch das eigene Testprogramm Start, Fokus, Auswahl und Beenden gemeldet. Während der Beobachtung der originalen Oberfläche blieben diese Meldungen aus. Eine geänderte Zugriffszeit der Anmeldedatei verrät weder den lesenden Prozess noch dessen Entscheidung. Die Zuordnung zum App-Dienst ist weiter offen.
-
-## Entwicklungsstand
-
-Die 17 Profile sind ein Verzeichnis von Entwicklungszielen. Kein Profil ist für die Installation im Fahrzeug freigegeben.
-
-| Profil | Enthalten | Was noch fehlt |
-| --- | --- | --- |
-| `evo4` | Eigene ID4-Menüdatei, Text- und Bildgenerator, simulierte Bedienung und C++-Bausteine | Verifizierte App-Zuordnung, Start durch die Headunit, Test am Fahrzeug |
-| `nbt`, `evo6` | C++-Menüprototypen mit Testwerten für ein separat erhältliches SDK | Integration und Prüfung auf der Zielhardware |
-| `mgu7`, `mgu8` | JavaScript-Listen mit simulierten Auswahlereignissen | Laufzeit, Bildschirmdefinitionen und Registrierung |
-| Weitere Profile | Gemeinsames Datenmodell, Vorschau und Stand der Recherche | Plattformspezifische Umsetzung |
-
-### Entwicklerarchive
+Im geklonten Projektordner reichen Python und ein aktueller Browser. Für die HTML-Vorschau brauchst du keine zusätzlichen Python-Pakete.
 
 ```sh
-python -m kmtoolkit export evo6 km-evo6.zip
-python -m kmtoolkit export mgu7 km-mgu7.zip
+python -m kmtoolkit dashboard evo4 labor.html
 ```
 
-Alle Exporte enthalten das Modell als JSON und Hinweise zum Profil. Für die vier C++- und JavaScript-Zielprofile enthalten sie zusätzlich KM-Quellcode mit eigenen Tests. Das ID4-Layout erzeugst du separat mit `id4-layout`. Die ZIP-Dateien sind für die Entwicklung am Rechner vorgesehen. Sie lassen sich weder als USB-Update noch als App auf dem Fahrzeug installieren.
+Öffne die neu erzeugte Datei **labor.html** lokal. Bereits vorhandene Dateien werden geschützt. Für einen weiteren Export einen neuen Namen verwenden.
 
-## Tests
+### E46 · Messreihen prüfen
+
+Wähle „E46 · Offline-Labor“ und „E46-Protokoll öffnen“. Lade [E46-Simulation.csv](docs/E46-Simulation.csv). In der ersten Zeile siehst du 810 U/min, 0 km/h, 41 °C und 22 °C. Die zweite Zeile zeigt bei der Ansaugluft einen Strich. So erkennst du eine fehlende Messung. Alle Beispielwerte sind erfunden.
+
+![E46-Labor mit dem synthetischen CSV-Beispiel und vier belegten Messkarten](docs/images/e46.jpg)
+
+Die Wiedergabe zeigt zwei Zeilen pro Sekunde. Die angezeigte Zeit stammt aus der Datei. Der Parser liest einfache UTF-8-Dateien mit „Zeit [s]“, „Uhrzeit“ und mindestens einem bekannten Kanal mit passender Einheit. Er unterstützt Semikolon mit Dezimalkomma und Komma mit Dezimalpunkt. Die Grenzen liegen bei 2 MiB und 12 000 Datenzeilen. Unbekannte Spalten werden gezählt und übersprungen. Verwende nur eigene oder autorisierte Dateien. Das Beispiel belegt keine Kompatibilität mit einem bestimmten Auto oder einer Fremdanwendung.
+
+### E92 · Eigene Seiten
+
+Wähle das E92-Profil und eine der drei Seiten. Ordne bis zu sechs Karten an. Die Kompaktansicht zeigt die ersten drei belegten Plätze. „JSON exportieren“ speichert das Layout ohne Messdaten. Lade die JSON-Datei zum Wiederherstellen. „Rückgängig“ gilt für die aktuelle Sitzung. E46 und E92 verwenden getrennte Dateiformate.
+
+![E92-Seite Aufladung mit frei gewählten Kanälen und simulierten Werten](docs/images/e92.jpg)
+
+### Headunit-Vorschau
+
+Unter „Standard · Headunits“ stehen vier Ansichten und 17 Entwicklungsprofile bereit. Der Parameter evo4 legt die erste Headunit fest. Über den Zeitregler lässt sich die Simulation anhalten und untersuchen. Leistung und Drehmoment sind illustrative Größen.
+
+![Simulierter Leistungsverlauf im NBT-EVO-ID4-Profil](docs/images/demo.jpg)
+
+## Desktop einrichten
+
+Empfohlen ist eine eigene Python-Umgebung mit 64 Bit. Getestet wurde unter Linux mit CPython 3.12 und PySide6 Essentials 6.8.3. Unter Windows in PowerShell im Projektordner ausführen.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-win64.lock
+.\.venv\Scripts\python.exe -m kmtoolkit doctor
+.\.venv\Scripts\python.exe -m kmtoolkit desktop
+```
+
+Unter Linux mit grafischer Sitzung gelten diese Schritte.
 
 ```sh
-python -m unittest discover -s tests -v
-c++ -std=c++17 -Wall -Wextra -Werror native/test.cpp native/controller/km_input.cpp -o km-test
-./km-test
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-desktop.txt
+.venv/bin/python -m kmtoolkit doctor
+.venv/bin/python -m kmtoolkit desktop
 ```
 
-Die Python-Tests starten die beiden JavaScript-Tests, falls Node.js verfügbar ist. Der separate C++-Test prüft unter anderem die Rückgabe des Fokus, Zeitüberschreitungen und die Verarbeitung synthetischer Messwerte. Für den C++-Test unter Windows mit einem passenden Compiler den Ausgabenamen `km-test.exe` wählen.
+### Dateiabgleich ausprobieren
 
-## Grenzen und Herkunft
+1. Öffne die synthetische Testliste im Desktop. Ohne SWE-Verzeichnis bleiben alle 15 Einträge offen.
+2. Gib **ibad** im Suchfeld ein. Vier Einträge bleiben sichtbar. Die Herkunft verweist auf die jeweilige Eingabezeile.
+3. Optional einen rechtmäßig vorhandenen SWE-Ordner auswählen. Eine abweichende Version ist kein exakter Treffer. Sichere Ergebnisse über TXT oder JSON außerhalb des Prüfverzeichnisses.
 
-[Stand der ID4-Registrierung](docs/ID4.md) · [C++-Adapter](kmtoolkit/assets/km_foundry/README.md) · [JavaScript-Listen](kmtoolkit/assets/km_mgu/README.md)
+![Dateiabgleich mit fünfzehn synthetischen Kennungen und offenem Status](docs/images/inventory.jpg)
 
-Dieses Projekt ist unabhängig von BMW. Es enthält keine BMW-Software, SDKs, Fahrzeugexporte, Zugangsdaten oder ausführbaren Fahrzeugpakete. Verlinkte Projekte haben eigene Lizenzbedingungen. Für die mit `SPDX-License-Identifier: GPL-3.0-only` gekennzeichneten Dateien gilt die [GNU GPL Version 3](LICENSES/GPL-3.0-only.txt). Für weitere Dateien ist hier keine zusätzliche Lizenz festgelegt.
+![Filter für vier IBAD-Einträge mit Herkunft der Kennung](docs/images/filter.jpg)
+
+## Was ist geprüft?
+
+| Bereich | Im Projekt geprüft | Am Fahrzeug |
+|---|---|---|
+| E46 und E92 | CSV-Beispiele, Layout, JSON und Rücknahme in Chromium | Keine Messung oder OEM-Anzeige bestätigt |
+| NBT, NBT EVO, CIC, Entry, EntryNav, EntryNav2 und MGU | Lokale SVT-Testfälle, getrennte Ansichten | Zuordnung am Fahrzeug offen |
+| TAL, Log, SWE und IBAD | Synthetische Dateilisten, Fehlerfälle und Export | Keine Freigabe für Programmierung |
+| ID4, ID6, iDrive 7 und 8 | Menü- und Layoutprototypen, simulierte Eingaben | Kein belegter Einbauweg |
+| CarPlay | Einordnung externer Dokumentation | Keine Aktivierung oder ID4-Umrüstung |
+| Windows-Setup | Kein freigegebenes Binärpaket | Kein Fahrzeugzugriff |
+
+## Version und Updates
+
+**Für diese Vorschau gibt es keinen freigegebenen Windows-Download.** Die Versionsnummer bezeichnet den Quellstand. „Updates prüfen“ fragt erst nach Bestätigung die GitHub-Releases von melihtk/km-bmw-toolkit ab. Dafür die Dateiauswahl leeren und andere Arbeiten beenden. Ohne freigegebenen Signaturfingerabdruck bleibt die automatische Installation gesperrt. Die Prüfung lokaler SHA-256-Werte allein bestätigt keinen Herausgeber.
+
+![Bestätigung vor der manuellen Abfrage von GitHub](docs/images/check.jpg)
+
+Zum Wechsel zwischen Quellständen einen separaten Ordner verwenden. Layouts und Berichte vorher außerhalb des Projekts sichern. Bei Problemen die frühere Umgebung verwenden. Eine Veröffentlichung als Windows-Installer setzt Windows-Tests, geprüfte Rechte, Herstellerzertifikat und getestete Wiederherstellung voraus.
+
+## Tests und Beiträge
+
+In der eingerichteten Umgebung ausführen. Für die JavaScript-Tests wird Node.js benötigt. Die optionale Browserprüfung verwendet Playwright und Chromium.
+
+```sh
+python -m kmtoolkit desktop --smoke-test
+python -m unittest discover -s tests
+python -m kmtoolkit dashboard evo4 test-labor.html
+node tests/e46_dom.js test-labor.html
+python tests/e92_browser.py
+```
+
+[CLI und ID4-Entwicklung](docs/CLI.md) · [ID4-Labor](docs/ID4.md) · [Beitragsregeln](CONTRIBUTING.md)
+
+**Roadmap · Stage 1 und 2** Für eine spätere reine Offline-Analyse sind herstellerspezifische Motor- und ECU-Profile mit Quellen, lokale Sicherung und Hashvergleich eigener Dateien sowie getrennt gekennzeichnete Mess- und Simulationsdiagramme vorgesehen. Diese Funktionen sind nicht implementiert. Keine Kennfelder, Schreibfunktionen oder Leistungsversprechen. Eine reale Kalibrierung würde eine spezifische Prüfung, fachliche Prüfstandvalidierung und geeignete Zulassung erfordern.
+
+### Geplant · Getriebe und TCU
+
+Die separate TCU-Ansicht soll zunächst BMW und später weitere Marken über dokumentierte Adapter abbilden. Vorgesehen sind eine lesende Identifikation anhand vorhandener Berichte, eine Matrix aus Getriebetyp, Hardware und Softwarestand sowie die lokale Zuordnung autorisierter Original- und Kalibrierdateien mit Prüfsumme. Vergleich und Diagramme beschränken sich auf offen dokumentierte Werte und erlaubte Logdaten. Es gibt noch keine bestätigte TCU-Kombination. Keine proprietären Dateien hochladen. Entschlüsselung, Änderungen an Schutzfunktionen und Flashen sind ausgeschlossen.
+
+## Rechte und Support
+
+Unabhängiges Projekt von KM MOTOREN. Keine Verbindung zu BMW oder Apple. Für ausdrücklich mit SPDX-License-Identifier GPL-3.0-only gekennzeichnete Dateien gilt die [GPL Version 3](LICENSES/GPL-3.0-only.txt). Für andere Dateien ist keine zusätzliche Lizenz eingeräumt. Abhängigkeiten haben eigene Bedingungen. Keine fremden Installer, Fahrzeugfirmware oder Hersteller-SDKs enthalten.
+
+Bitte nutze [GitHub Issues](https://github.com/melihtk/km-bmw-toolkit/issues) für reproduzierbare Fehler. Nutze ausschließlich synthetische Daten. Keine FIN, Fahrzeuglogs, Zugangsdaten oder personenbezogenen Informationen veröffentlichen.
