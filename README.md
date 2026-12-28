@@ -1,20 +1,36 @@
 ![KM MOTOREN – KM BMW Toolkit, Instrumentenlabor und Dateianalyse](docs/images/km.svg)
 
-# KM BMW Toolkit · 2.3.0-rc4
+# KM BMW Toolkit · 2.3.0-rc7
 
 **Developer Preview · ausschließlich Quellcode** · Python 3.10–3.13 · Qt 6.8.3 · Offline-Dateianalyse
 
-Prüfe SVT, TAL und Suchlisten gegen deinen lokalen SWE-Bestand. Der Desktop startet offline und zeigt ohne Verbindung keine Messwerte. Weder zum Start noch für den Dateiabgleich ist ein Fahrzeug erforderlich.
+Vergleiche lokale ECU-Dateien, prüfe Softwarelisten gegen deinen SWE-Bestand und dokumentiere Messungen für Motor oder Getriebe. Der Desktop startet offline. Ohne bestätigte Fahrzeugantwort bleiben Livewerte leer.
 
-**Kein öffentlicher Windows-Installer.** Die interne Installation wurde auf einem bestehenden Windows-11-Pro-System getestet. Eine Freigabe für Kunden-PCs und Fahrzeuge steht aus.
+[Desktop einrichten](#desktop-einrichten) · [ECU-Anleitung](docs/ECU-Dateien.md) · [Diagnose und Export](KUNDENMODUS.md) · [Änderungen](CHANGELOG.md) · [Mitmachen](CONTRIBUTING.md) · [Fehler melden](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
-[Labor starten](#instrumentenlabor-starten) · [Desktop einrichten](#desktop-einrichten) · [Änderungen](CHANGELOG.md) · [Mitmachen](CONTRIBUTING.md) · [Fehler melden](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
+> **Quellvorschau** · Kein freigegebener Windows-Installer. Keine Fahrzeugfreigabe, Stage-Kalibrierung, Codierung oder Flashfunktion.
 
-![RC4 im Kundenmodus mit sieben Profilen, leerer Dateiprüfung und Status Offline · Nicht verbunden](docs/images/rc4.png)
+![RC7 mit NBT EVO als Ansichtsprofil, leerer Dateiprüfung und Status Offline – nicht verbunden](docs/images/rc7-desktop.png)
 
-*Echter Start über die Windows-Verknüpfung des internen RC4-Builds. NBT EVO ist das ausgewählte Ansichtsprofil. Es wurde keine Headunit erkannt.*
+*RC7 unter Linux direkt aus dem Quellcode gestartet. Die Auswahl links bestimmt die Ansicht. Eine Headunit wurde nicht erkannt.*
 
-## Was RC4 im Kundenmodus zeigt
+## ECU-Dateien lokal vergleichen
+
+Unter **Werkzeuge → ECU-Dateien** ein autorisiertes Original und eine Vergleichsdatei wählen. **Dateien prüfen** berechnet Größe und SHA-256, zählt Unterschiede an festen Positionen und zeigt bis zu 128 Bereiche. **Hex / Suche** öffnet einen Ausschnitt von maximal 256 Bytes. Der persönliche Referenzkatalog beginnt leer.
+
+![RC7 vergleicht die synthetischen Dateien TEST-A und TEST-B und zeigt die abweichenden Offsets](docs/images/rc7-vergleich.png)
+
+*Bei diesen Testdateien stimmen 127 Bytes überein. An Position 0x0D weicht ein Byte ab. Zwei zusätzliche Bytes stehen am Ende der zweiten Datei.*
+
+### Motor und Getriebe dokumentieren
+
+ECU, Hardware und Software manuell eintragen und beide Dateien prüfen. Über **Akte anlegen** lassen sich Herkunft, Messpaare in kW und Nm sowie eine Abnahme-Referenz erfassen. Anschließend **JSON exportieren**. Ohne Export geht die Akte beim Schließen verloren.
+
+![TCU-Akte mit synthetischen Quellen, offenem Status und leeren Messfeldern](docs/images/rc7-akte.png)
+
+*Der Anwender gibt den Status an. Der Diagnoseimport liest lokale JSON-Berichte. Die Anwendung prüft weder eine technische Freigabe noch die Echtheit der Messungen.*
+
+## Dateiprüfung und Diagnose
 
 - **Dateiprüfung** mit abbrechbarer Hintergrundprüfung und Grenzen für große XML-Dateien und Verzeichnisse. [Prüfbericht und Grenzen](docs/RC4-Sicherheit.md)
 - **Diagnose lesen** bietet unter Windows eine experimentelle Einzelabfrage über einen ausdrücklich ausgewählten ELM327-COM-Port. Der Adapter muss bereits passend eingerichtet sein. Erst nach einer eindeutigen Antwort werden unterstützte Werte für Kühlmitteltemperatur, Drehzahl und Geschwindigkeit ausgewertet. Nur mit Testantworten geprüft. Keine Adapter- oder Fahrzeugfreigabe.
@@ -54,7 +70,14 @@ Unter „Standard · Headunits“ stehen vier Ansichten und 17 Entwicklungsprofi
 
 ## Desktop einrichten
 
-Empfohlen ist eine eigene Python-Umgebung mit 64 Bit. Getestet wurde unter Linux mit CPython 3.12 und PySide6 Essentials 6.8.3. Unter Windows in PowerShell im Projektordner ausführen.
+Empfohlen ist eine eigene Python-Umgebung mit 64 Bit. Getestet wurde unter Linux mit CPython 3.12 und PySide6 Essentials 6.8.3. Für einen separaten Checkout mit Git ausführen.
+
+```sh
+git clone https://github.com/melihtk/km-bmw-toolkit.git
+cd km-bmw-toolkit
+```
+
+Unter Windows in PowerShell im Projektordner ausführen.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -78,7 +101,7 @@ python3 -m venv .venv
 2. Gib **ibad** im Suchfeld ein. Vier Einträge bleiben sichtbar. Die Herkunft verweist auf die jeweilige Eingabezeile.
 3. Optional einen rechtmäßig vorhandenen SWE-Ordner auswählen. Eine abweichende Version ist kein exakter Treffer. Sichere Ergebnisse über TXT oder JSON außerhalb des Prüfverzeichnisses.
 
-*Die folgenden beiden Archivbilder zeigen den Abgleich in RC2. In RC4 wählst du die Datei über Log / SGBMID.*
+*Die folgenden beiden Archivbilder zeigen den Abgleich in RC2. In RC7 wählst du die Datei über Log / SGBMID.*
 
 ![Dateiabgleich mit fünfzehn synthetischen Kennungen und offenem Status](docs/images/inventory.jpg)
 
@@ -93,7 +116,9 @@ python3 -m venv .venv
 | TAL, Log, SWE und IBAD | Synthetische Dateilisten, Fehlerfälle und Export | Keine Freigabe für Programmierung |
 | ID4, ID6, iDrive 7 und 8 | Menü- und Layoutprototypen, simulierte Eingaben | Kein belegter Einbauweg |
 | CarPlay | Einordnung externer Dokumentation | Keine Aktivierung oder ID4-Umrüstung |
-| Windows-Setup | Interner RC4-Build auf Windows 11 Pro, Startmenü und lokale Laufzeit geprüft | Kein Fahrzeugzugriff |
+| ECU-Dateien und Akte | Synthetische Dateien, Vergleich, Katalog, Sicherung und Export | Keine Kennfelder oder ECU-Prüfsummen validiert |
+| ELM327 über Windows-COM | Kontrollierte Antworten, Fehlerfälle und JSON-Export | Adapter und reale Messung offen |
+| Windows-Setup | RC7 intern auf einem bestehenden Windows-11-Pro-System isoliert geprüft | Keine allgemeine Kundenfreigabe |
 
 ## Version und Updates
 
@@ -101,7 +126,14 @@ python3 -m venv .venv
 
 ![Archivbild aus RC2 vor der manuellen GitHub-Abfrage](docs/images/check.jpg)
 
-Unter Linux bestanden 109 Tests des öffentlichen Quellstands. Nur die Windows-Dateisperre wurde übersprungen. Der interne Windows-Test umfasste 107 bestandene und drei dateisystembedingt übersprungene Tests. Alle 205 installierten Dateien im Inventar stimmten mit ihren Prüfsummen überein. Beim isolierten Wechsel RC3 → RC4 → RC3 blieb der JSON-Export aus synthetischen Eingaben bytegleich. Der Test verwendete lokale Pakete. Ein signiertes Online-Update und ein frisches Standardkonto ohne Entwicklerwerkzeuge sind noch zu prüfen. Öffentlicher Quellcode und interner Build unterscheiden sich bei Testdaten und privaten Referenzen.
+### Prüfergebnisse für RC7
+
+| Umgebung | Bestanden | Übersprungen |
+|---|---:|---|
+| Windows 11 Pro x64 · Python 3.12.10 · Qt 6.8.3 | 130 von 134 | Drei Symlink-Fälle und ein Test zur Groß- und Kleinschreibung von Dateinamen |
+| Linux x86-64 · Qt ohne Bildschirm | 133 von 134 | Windows-Dateisperre |
+
+Die Windows-Ergebnisse stammen aus der internen RC7-Prüfung. Ein signiertes Online-Update und ein unabhängiger Test auf einem frischen Kunden-PC stehen aus.
 
 Zum Wechsel zwischen Quellständen einen separaten Ordner verwenden. Layouts und Berichte vorher außerhalb des Projekts sichern. Bei Problemen die frühere Umgebung verwenden. Eine Veröffentlichung als Windows-Installer setzt Windows-Tests, geprüfte Rechte, Herstellerzertifikat und getestete Wiederherstellung voraus.
 
@@ -119,11 +151,9 @@ python tests/e92_browser.py
 
 [CLI und ID4-Entwicklung](docs/CLI.md) · [ID4-Labor](docs/ID4.md) · [Beitragsregeln](CONTRIBUTING.md)
 
-**Roadmap · Stage 1 und 2** Für eine spätere reine Offline-Analyse sind herstellerspezifische Motor- und ECU-Profile mit Quellen, lokale Sicherung und Hashvergleich eigener Dateien sowie getrennt gekennzeichnete Mess- und Simulationsdiagramme vorgesehen. Diese Funktionen sind nicht implementiert. Keine Kennfelder, Schreibfunktionen oder Leistungsversprechen. Eine reale Kalibrierung würde eine spezifische Prüfung, fachliche Prüfstandvalidierung und geeignete Zulassung erfordern.
+### Grenzen der Kalibrierungsakte
 
-### Geplant · Getriebe und TCU
-
-Die separate TCU-Ansicht soll zunächst BMW und später weitere Marken über dokumentierte Adapter abbilden. Vorgesehen sind eine lesende Identifikation anhand vorhandener Berichte, eine Matrix aus Getriebetyp, Hardware und Softwarestand sowie die lokale Zuordnung autorisierter Original- und Kalibrierdateien mit Prüfsumme. Vergleich und Diagramme beschränken sich auf offen dokumentierte Werte und erlaubte Logdaten. Es gibt noch keine bestätigte TCU-Kombination. Keine proprietären Dateien hochladen. Entschlüsselung, Änderungen an Schutzfunktionen und Flashen sind ausgeschlossen.
+RC7 dokumentiert Dateien, Quellen und Belege. Fachliche Freigaben, reale Kalibrierungen und ECU-spezifische Prüfsummen sind offen. [Voraussetzungen und Diagnoseformat](docs/ECU-Dateien.md)
 
 ## Rechte und Support
 

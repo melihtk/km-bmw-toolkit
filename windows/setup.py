@@ -47,7 +47,7 @@ def known(folder):
 
 def shortcut(folder,exe):
     folder.mkdir(parents=True,exist_ok=True)
-    final=folder/"KM BMW Toolkit RC4.lnk"
+    final=folder/"KM BMW Toolkit RC7.lnk"
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         link=Path(tmp)/"new.lnk"
         cmd=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"

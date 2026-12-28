@@ -148,7 +148,7 @@ class Manager(QWidget):
         super().__init__()
         self.setObjectName("root")
         self.internal=internal
-        self.setWindowTitle("KM BMW Toolkit 2.3.0-rc4   /   Dateien und Diagnose")
+        self.setWindowTitle("KM BMW Toolkit 2.3.0-rc7   /   Dateien und Diagnose")
         screen = QApplication.primaryScreen().availableGeometry()
         self.resize(min(1260,screen.width()-24) if screen.width()>980 else 1210,
                     min(850,screen.height()-64) if screen.height()>700 else 800)
@@ -172,7 +172,7 @@ class Manager(QWidget):
         brand=label(side,"","brand")
         brand.setTextFormat(Qt.TextFormat.RichText)
         brand.setText('<i><span style="color:#ff3949">///</span> KM</i>  Toolkit')
-        label(side,"BMW    /    DESKTOP  2.3.0-rc4","caption")
+        label(side,"BMW    /    DESKTOP  2.3.0-rc7","caption")
         side.addSpacing(25)
         label(side,"HEADUNITS","caption")
         self.nav = ProfileList()
@@ -190,6 +190,8 @@ class Manager(QWidget):
         self.lab=button(side,"Instrumentenlabor ↗",self.open_lab)
         self.lab.setObjectName("quiet")
         self.lab.setVisible(internal)
+        self.ecu_files=button(side,"ECU-Dateien",self.open_ecu_files)
+        self.ecu_files.setObjectName("quiet")
         self.diagnosis=button(side,"Diagnose lesen",self.open_diagnosis)
         self.diagnosis.setObjectName("quiet")
         self.update_check=button(side,"Updates prüfen",self.check_release)
@@ -558,7 +560,7 @@ class Manager(QWidget):
             report.append(ev.format_report(data))
         self.status.setText(" · ".join(issues) if issues else state)
         self.status.setStyleSheet("color:#ffc081" if issues or self.error or "NICHT PASSEND" in state else "")
-        self.record = {"schema":"km.desktop/2.1", "version":"2.3.0-rc4", "swe_comparison":self.comparison, "checked_utc": self.checked,
+        self.record = {"schema":"km.desktop/2.1", "version":"2.3.0-rc7", "swe_comparison":self.comparison, "checked_utc": self.checked,
                        "sources": self.sources, "svt": data, "svt_error": self.error or None,
                        "tal": self.tal_data, "istep_manual": step or None,
                        "reference_comparison": self.hash_note or None,
@@ -725,6 +727,10 @@ class Manager(QWidget):
                     QMessageBox.warning(self,"Abbruch","Paket oder Prüfsumme abweichend. Nicht installieren.")
         finally:
             self.update_check.setEnabled(True)
+
+    def open_ecu_files(self):
+        from .ecu_files import EcuFiles
+        EcuFiles(self).exec()
 
     def open_diagnosis(self):
         from .diagnosis import Reader

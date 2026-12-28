@@ -1,13 +1,17 @@
 """Single explicit Windows ELM327 snapshot and independent local ECU inventory."""
-import json, math, os, re, subprocess
+from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+import json, os, re, subprocess
 from pathlib import Path
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QPushButton,QComboBox,
     QCheckBox,QPlainTextEdit,QFileDialog,QHBoxLayout,QApplication)
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QEventLoop, QTimer
 
 # Fixed requests only. No user-supplied commands, initialization changes or ECU writes.
 READ = r"""
 $ErrorActionPreference='Stop'
+$stage='port'
+try {
 $n=$env:KM_OBD_PORT
 if ($n -notmatch '^COM[1-9][0-9]{0,2}$' -or $n -notin [IO.Ports.SerialPort]::GetPortNames()){throw 'Port'}
 $p=[IO.Ports.SerialPort]::new($n,[int]$env:KM_OBD_BAUD)
@@ -15,18 +19,31 @@ $p.ReadTimeout=2500
 $p.WriteTimeout=1000
 function Read-Reply([string]$q) {
  $p.Write($q+[char]13)
- $v=$p.ReadTo('>').Trim()
- if($v.Length -gt 300){throw 'Response'}
+ $v=''
+ while($true){
+  $c=$p.ReadChar()
+  if($c -eq 62){break}
+  if($c -lt 0 -or $v.Length -ge 300){throw 'Response'}
+  $v+=[char]$c
+ }
+ $v=$v.Trim()
  return $v
 }
 try {
  $p.Open()
+ $stage='adapter'
  $id=Read-Reply 'ATI'
  if($id -notmatch '^(ATI\s+)?ELM327 v[0-9]+\.[0-9]+[a-z]?$'){throw 'Adapter'}
+ if($env:KM_ONLY_ADAPTER -eq '1'){
+  @{identity=$id}|ConvertTo-Json -Compress
+  return
+ }
+ $stage='vehicle'
  $caps=Read-Reply '0100'
- $data=($caps -replace '^0100\s+','' -replace '\s','')
+ $data=($caps -replace '^0100\s+','' -replace ' ','')
  if($data -notmatch '^4100[0-9A-F]{8}$'){throw 'Response'}
  $bits=[Convert]::ToUInt32($data.Substring(4),16)
+ $stage='values'
  $result=@{identity=$id;caps=$caps}
  foreach($pidNo in @(5,12,13)){
   if($bits -band (1 -shl (32-$pidNo))){
@@ -36,6 +53,9 @@ try {
  }
  $result|ConvertTo-Json -Compress
 } finally {$p.Dispose()}
+} catch {
+ @{failure=$stage}|ConvertTo-Json -Compress
+}
 """
 
 def ports():
@@ -47,36 +67,88 @@ def ports():
                            if re.fullmatch("COM[1-9][0-9]{0,2}",v:=winreg.EnumValue(key,i)[1])})
     except OSError:return []
 
-def decode(reply):
-    if not re.fullmatch(r"(ATI\s+)?ELM327 v\d+\.\d+[a-z]?",reply["identity"],re.I):
+def identity(reply):
+    value=reply.get("identity")
+    if not isinstance(value,str) or not re.fullmatch(
+            r"(?:ATI\s+)?ELM327 v[0-9]{1,3}\.[0-9]{1,3}[a-z]?",value,re.I|re.ASCII):
         raise ValueError("Adapter")
+    return re.sub(r"^ATI\s+","",value,flags=re.I)
+
+
+def measurement(reply):
+    adapter=identity(reply)
+
     def value(pid,width):
         cmd="01%02X"%pid
-        raw=reply[cmd if pid else "caps"].upper().strip()
-        raw=re.sub("^"+cmd+r"\s+","",raw)
-        if "\n" in raw or "\r" in raw: raise ValueError("Mehrere Antworten")
+        raw=reply.get(cmd if pid else "caps")
+        if not isinstance(raw,str) or len(raw)>300 or not raw.isascii():
+            raise ValueError("Format")
+        raw=re.sub("^"+cmd+r"\s+","",raw.upper().strip())
         data=raw.replace(" ","")
-        if not re.fullmatch("41%02X"%pid+"[0-9A-F]{"+str(width)+"}",data):raise ValueError("Format")
+        if not re.fullmatch("41%02X"%pid+"[0-9A-F]{"+str(width)+"}",data):
+            raise ValueError("Format")
         return int(data[4:],16)
-    mask=value(0,8)
-    rows=[]
-    for pid,title,unit in [(5,"Kühlmittel","°C"),(12,"Drehzahl","U/min"),(13,"Tempo","km/h")]:
-        if not mask & (1<<(32-pid)):
-            rows.append(title+" · nicht unterstützt")
-            continue
-        raw=value(pid,4 if pid==12 else 2)
-        n=raw-40 if pid==5 else raw/4 if pid==12 else raw
-        rows.append(f"{title} · {n:g} {unit} · OBD-II 01 {pid:02X}")
-    if not mask & 0x08180000:raise ValueError("Keine passenden PIDs")
-    return rows
 
-def snapshot(port,baud):
-    if port not in ports() or baud not in ("38400","9600","115200"):raise ValueError("Port nicht bestätigt")
+    mask=value(0,8)
+    sensors=[]
+    for pid,title,unit in [(5,"Kühlmittel","°C"),(12,"Drehzahl","U/min"),(13,"Tempo","km/h")]:
+        supported=bool(mask & (1<<(32-pid)))
+        number=None
+        if supported:
+            raw=value(pid,4 if pid==12 else 2)
+            number=raw-40 if pid==5 else raw/4 if pid==12 else raw
+        sensors.append(dict(pid=f"01{pid:02X}",label=title,unit=unit,
+                            supported=supported,value=number))
+    if not any(s["supported"] for s in sensors):
+        raise ReadFailure("unsupported")
+    return dict(schema="km.obd.snapshot/1",measured_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                adapter_response=adapter,source="OBD-II Mode 01",support_0100=f"{mask:08X}",
+                vehicle_identified=False,sensors=sensors)
+
+
+def lines(report):
+    return [s["label"]+" · "+(f'{s["value"]:g} {s["unit"]}' if s["supported"] else "nicht unterstützt")
+            +" · OBD-II 01 "+s["pid"][2:] for s in report["sensors"]]
+
+
+def decode(reply):
+    return lines(measurement(reply))
+
+
+class ReadFailure(ValueError):
+    pass
+
+
+ERRORS={
+    "port":"COM-Port nicht verfügbar. Anschluss, Treiber und andere Diagnoseprogramme prüfen.",
+    "adapter":"Port geöffnet. Keine eindeutige ELM327-Kennung. Baudrate und Adapter prüfen.",
+    "vehicle":"Adapter antwortet. Keine eindeutige OBD-II-Antwort auf 0100. Zündung und Protokoll prüfen.",
+    "unsupported":"OBD-II antwortet. Keine der drei abgefragten Messgrößen wird unterstützt.",
+    "values":"OBD-II antwortet. Unvollständige oder mehrdeutige Messung verworfen.",
+}
+
+
+def snapshot(port,baud,adapter_only=False):
+    if not re.fullmatch(r"COM[1-9][0-9]{0,2}",port) or port not in ports() or baud not in ("38400","9600","115200"):
+        raise ReadFailure("port")
     ps=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
     r=subprocess.run([str(ps),"-NoProfile","-NonInteractive","-Command",READ],
-        env=dict(os.environ,KM_OBD_PORT=port,KM_OBD_BAUD=baud),timeout=19,
-        capture_output=True,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
-    return decode(json.loads(r.stdout))
+        env=dict(os.environ,KM_OBD_PORT=port,KM_OBD_BAUD=baud,KM_ONLY_ADAPTER="1" if adapter_only else "0"),
+        timeout=19,capture_output=True,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
+    data=json.loads(r.stdout)
+    if not isinstance(data,dict):
+        raise ValueError("Format")
+    if "failure" in data:
+        raise ReadFailure(data["failure"])
+    if adapter_only:
+        return identity(data)
+    try:
+        return measurement(data)
+    except ReadFailure:
+        raise
+    except ValueError as error:
+        raise ReadFailure("values") from error
+
 
 def inventory(raw):
     def unique(pairs):
@@ -119,7 +191,8 @@ class Reader(QDialog):
     def __init__(self,parent):
         super().__init__(parent)
         self.setWindowTitle("KM · Diagnose lesen")
-        self.resize(730,455)
+        self.resize(790,530)
+        self.busy=False
         box=QVBoxLayout(self)
         self.status=QLabel("Nicht verbunden")
         box.addWidget(self.status)
@@ -131,30 +204,63 @@ class Reader(QDialog):
         self.port=QComboBox()
         self.port.addItem("COM wählen")
         self.port.addItems(ports())
+        self.refresh=QPushButton("Ports aktualisieren")
+        self.refresh.clicked.connect(self.refresh_ports)
+        self.probe=QPushButton("Nur Adapter prüfen")
+        self.probe.clicked.connect(lambda:self.run(True))
         self.rate=QComboBox()
         self.rate.addItems(["Baud wählen","38400","9600","115200"])
         self.read=QPushButton("Einmal lesen")
-        for v in (self.port,self.rate,self.read):row.addWidget(v)
+        for v in (self.port,self.refresh,self.rate,self.probe,self.read):row.addWidget(v)
         self.confirm=QCheckBox("Port und Adapter geprüft · Fahrzeug steht · Zündung an")
         box.addWidget(self.confirm)
         for v in (self.port,self.rate):
             v.currentIndexChanged.connect(self.reset)
         self.confirm.toggled.connect(self.enable)
-        self.read.clicked.connect(self.run)
+        self.read.clicked.connect(lambda:self.run(False))
         self.file=QPushButton("Steuergerätebericht öffnen · KM JSON")
         self.file.clicked.connect(self.load)
         box.addWidget(self.file)
         self.view=QPlainTextEdit()
         self.view.setReadOnly(True)
         box.addWidget(self.view)
+        self.save=QPushButton("Einzelmessung als JSON speichern")
+        self.save.clicked.connect(self.export)
+        box.addWidget(self.save)
         self.reset()
     def enable(self):
-        self.read.setEnabled(self.port.currentIndex()>0 and self.rate.currentIndex()>0 and self.confirm.isChecked())
+        ready=not self.busy and self.port.currentIndex()>0 and self.rate.currentIndex()>0 and self.confirm.isChecked()
+        self.read.setEnabled(ready)
+        self.probe.setEnabled(ready)
+    def refresh_ports(self):
+        if self.busy:return
+        self.port.clear()
+        self.port.addItems(["COM wählen",*ports()])
+        self.reset()
+    def reject(self):
+        if not self.busy:super().reject()
+    def closeEvent(self,event):
+        if self.busy:event.ignore()
+        else:super().closeEvent(event)
+    def export(self):
+        if not self.report or self.busy:return
+        name=QFileDialog.getSaveFileName(self,"Neue Datei · Einzelmessung","KM-OBD.json","JSON (*.json)")[0]
+        if not name:return
+        try:
+            with open(name,"x",encoding="utf-8") as out:
+                json.dump(self.report,out,ensure_ascii=False,indent=2)
+            self.view.appendPlainText("JSON gespeichert.")
+        except FileExistsError:
+            self.view.appendPlainText("Datei existiert. Neuen Namen wählen.")
+        except OSError:
+            self.view.appendPlainText("Speichern fehlgeschlagen. Datei prüfen.")
     def reset(self):
+        self.report=None
+        self.save.setEnabled(False)
         self.confirm.setChecked(False)
         self.enable()
         self.status.setText("Nicht verbunden")
-        self.view.setPlainText("Kein serieller Port erkannt. Nach Anschluss Dialog neu öffnen." if self.port.count()==1 else "Keine Messung.")
+        self.view.setPlainText("Kein serieller Port erkannt. Nach Anschluss Ports aktualisieren." if self.port.count()==1 else "Port verfügbar · Adapter und Fahrzeug ungeprüft. Nur Adapter prüfen sendet ausschließlich ATI.")
     def load(self):
         path=QFileDialog.getOpenFileName(self,"Autorisierter Bericht","","JSON (*.json)")[0]
         if not path:return
@@ -164,15 +270,39 @@ class Reader(QDialog):
             self.view.setPlainText("\n".join(rows))
         except (OSError,ValueError,KeyError,TypeError,RecursionError):
             self.view.setPlainText("Bericht ungültig oder unvollständig. Keine Zuordnung.")
-    def run(self):
-        if not self.read.isEnabled():return
+    def run(self,adapter_only=False):
+        if self.busy or not self.read.isEnabled():return
+        self.busy=True
+        self.reset()
+        controls=(self.port,self.rate,self.refresh,self.file,self.confirm)
+        for control in controls:control.setEnabled(False)
         self.view.clear()
-        self.confirm.setChecked(False)
-        self.status.setText("Adapter prüfen · bis 19 Sekunden")
-        self.status.repaint()
+        self.status.setText("Adapter prüfen …" if adapter_only else "Adapter und OBD-II prüfen · bis 19 Sekunden")
+        loop=QEventLoop()
+        timer=QTimer()
         try:
-            rows=snapshot(self.port.currentText(),self.rate.currentText())
-            self.view.setPlainText("Abgeschlossene Einzelmessung · Verbindung geschlossen\n"+"\n".join(rows))
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                task=pool.submit(snapshot,self.port.currentText(),self.rate.currentText(),adapter_only)
+                timer.timeout.connect(lambda:loop.quit() if task.done() else None)
+                timer.start(30)
+                if not task.done():loop.exec()
+                result=task.result()
+            if adapter_only:
+                self.view.setPlainText("Adapterantwort · "+result+"\\nFahrzeug nicht abgefragt. Kennung ist kein Echtheitsnachweis. Port geschlossen.")
+            else:
+                self.view.setPlainText("Adapter · "+result["adapter_response"]+"  |  OBD-II antwortet · "+result["measured_utc"]+
+                    "\\nEinzelmessung · Port geschlossen · Modell und Steuergeräte unbekannt\\n\\n"+"\\n".join(lines(result)))
+                self.report=result
+                self.save.setEnabled(True)
+        except ReadFailure as e:
+            self.view.setPlainText(ERRORS.get(str(e),"Keine eindeutige Antwort."))
+        except subprocess.TimeoutExpired:
+            self.view.setPlainText("Zeitüberschreitung · Verbindung beendet. Keine Messung übernommen.")
         except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):
             self.view.setPlainText("Keine eindeutige Antwort. Adapter, Protokoll und Baudrate prüfen. Keine Messung übernommen.")
-        finally:self.status.setText("Nicht verbunden")
+        finally:
+            timer.stop()
+            self.busy=False
+            for control in controls:control.setEnabled(True)
+            self.status.setText("Nicht verbunden")
+            self.enable()
