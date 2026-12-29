@@ -44,7 +44,7 @@ def build():
         for folder in ("LICENSES",):
             shutil.copytree(ROOT/folder,out/app/folder)
         shutil.copy2(ROOT/"KUNDENMODUS.md",out/app)
-        for extra in ("KM-Beispiel.json","KM-Beispiel.csv","RC11.md","RC12.md"):
+        for extra in ("KM-Beispiel.json","KM-Beispiel.csv","RC11.md","RC12.md","RC13.md"):
             shutil.copy2(ROOT/"docs"/extra,out/app)
         from importlib.metadata import distribution
         import json

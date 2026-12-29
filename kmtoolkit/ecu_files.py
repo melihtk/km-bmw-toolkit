@@ -91,7 +91,7 @@ def bind(report,context):
     if context:
         ref=report["local_references"]["original"]
         report["catalog_selection"]=dict(context)
-        report["type_label_match"]=None if not ref else ref["ECU"].strip().casefold()==context["type"].casefold()
+        report["type_label_match"]=None if not ref or not context.get("type") else ref["ECU"].strip().casefold()==context["type"].casefold()
     return report
 
 
@@ -168,7 +168,10 @@ def save(paths, manual, previous, target, archive, dbpath=None):
 
 def describe(report):
     result = ["IDENTIFIKATION    /    Lokale Prüfung"]
-    if report.get("catalog_selection"):
+    if report.get("catalog_selection", {}).get("selection") in ("manual", "model"):
+        v = report["catalog_selection"]
+        result.append(f'Fahrzeugangabe · {v["brand"]} {v["model"]} {v["series"]} · {v["period"]} · ECU offen')
+    elif report.get("catalog_selection"):
         result.append("Typvergleich mit eigener Referenz   ·   "+{True:"Typtext gleich",False:"Typtext weicht ab",None:"kein Referenztreffer"}[report["type_label_match"]])
     result.append("Fahrzeugkompatibilität offen   ·   SHA-256 prüft keine ECU-Prüfsumme oder CVN.\n")
     for role, title in (("original", "Original"), ("comparison", "Vergleich")):
@@ -333,6 +336,10 @@ class EcuFiles(QDialog):
         self.timer.setInterval(40)
         self.timer.timeout.connect(self.finish)
         self.clear()
+
+    def set_vehicle(self,vehicle):
+        self.context = vehicle.context()
+        self.title.setText(f"{vehicle.brand} {vehicle.model}   /   Fahrzeugangabe · ECU offen")
 
     def set_context(self,r):
         self.context=dict(series=r.series,model=r.model,type=r.kind,part=r.part,brand=r.brand,variant=r.variant,source=r.source,verified=False)

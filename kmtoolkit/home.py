@@ -10,7 +10,10 @@ from .releases import VERSION
 from .connections import Connections,METHODS
 from .update_ui import Updates,last,blocked
 from .catalog import REFERENCE,from_report
-from . import user_catalog
+from . import user_catalog, vehicles
+
+PAGE = 100
+MODELS = 2
 
 CSS=STYLE+"""
 QFrame#rail {background:#171a21;border-right:1px solid #303540}
@@ -37,7 +40,7 @@ class Home(QStackedWidget):
     def __init__(self,manager):
         super().__init__()
         self.manager=manager
-        self.setWindowTitle("KM BMW Toolkit   /   "+VERSION)
+        self.setWindowTitle("KM Fahrzeug-Toolkit   /   "+VERSION)
         self.setWindowIcon(icon())
         screen=QApplication.primaryScreen().availableGeometry()
         self.resize(min(1240,screen.width()-24),min(810,screen.height()-54))
@@ -56,7 +59,7 @@ class Home(QStackedWidget):
         logo=label("")
         logo.setPixmap(mark(38))
         top.addWidget(logo)
-        top.addWidget(label(" BMW Toolkit","heading"))
+        top.addWidget(label(" Fahrzeug-Toolkit","heading"))
         top.addWidget(label("    /    "+VERSION,"muted"))
         top.addStretch()
         self.connection=label("●   Nicht verbunden    ","muted")
@@ -84,6 +87,7 @@ class Home(QStackedWidget):
         self.apps_btn=QPushButton("iDrive-Apps")
         self.apps_btn.clicked.connect(self.show_apps)
         strip.addWidget(self.apps_btn)
+        strip.addSpacing(12)
         strip.addWidget(self.method_label,2)
         self.last_check=label(last(),"muted",True)
         self.last_check.setAlignment(Qt.AlignRight|Qt.AlignVCenter)
@@ -110,17 +114,28 @@ class Home(QStackedWidget):
         self.car.setFixedHeight(110)
         self.car.setStyleSheet("background:transparent")
         side.addWidget(self.car)
+        self.filter_box=QVBoxLayout()
+        side.addLayout(self.filter_box)
         self.filters={}
+        self.captions={}
+        self.session_vehicle=None
+        self.scope=None
         for name,title in [("vehicle_class","Fahrzeugklasse"),("brand","Marke"),("series","Baureihe"),("model","Modell"),("engine","Motor")]:
-            side.addWidget(label(title,"caption"))
+            self.captions[name]=label(title,"caption")
+            self.filter_box.addWidget(self.captions[name])
             cb=QComboBox()
             cb.setAccessibleName(title)
             cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             cb.setMinimumContentsLength(7)
             cb.currentIndexChanged.connect(lambda _,k=name:self.cascade(k))
             self.filters[name]=cb
-            side.addWidget(cb)
-            side.addSpacing(6)
+            self.filter_box.addWidget(cb)
+        self.add_vehicle=QPushButton("Fahrzeug eingeben")
+        self.add_vehicle.clicked.connect(self.enter_vehicle)
+        side.addWidget(self.add_vehicle)
+        self.obd_log=QPushButton("OBD-Daten auswerten")
+        self.obd_log.clicked.connect(self.open_log)
+        side.addWidget(self.obd_log)
         side.addStretch()
         self.reset=QPushButton("Auswahl zurücksetzen")
         self.reset.setObjectName("flat")
@@ -130,10 +145,11 @@ class Home(QStackedWidget):
         row.addLayout(panel,1)
         panel.setContentsMargins(24,22,24,18)
         panel.setSpacing(12)
-        panel.addWidget(label("02    /    GERÄTEAUSWAHL","accent"))
+        panel.addWidget(label("02    /    KATALOG UND BERICHTE","accent"))
         headings=QHBoxLayout()
         panel.addLayout(headings)
-        headings.addWidget(label("Steuergeräte","title"))
+        self.heading=label("Modelle","title")
+        headings.addWidget(self.heading)
         headings.addStretch()
         self.source=QComboBox()
         self.store=user_catalog.location()
@@ -141,8 +157,10 @@ class Home(QStackedWidget):
         self.store_error=False
         try:self.personal=user_catalog.read(self.store) if self.store.exists() else []
         except (OSError,ValueError):self.store_error=True
-        self.source.addItem("KM-Katalog")
+        self.source.addItem("ECU-Katalog")
         self.source.addItem("Mein Bestand")
+        self.source.addItem("Modellverzeichnis")
+        self.source.setCurrentIndex(MODELS)
         self.source.currentIndexChanged.connect(self.clear)
         headings.addWidget(self.source)
         self.catalog_btn=QPushButton("Katalog +")
@@ -155,6 +173,7 @@ class Home(QStackedWidget):
         panel.addLayout(line)
         self.search=QLineEdit()
         self.search.setPlaceholderText("Typ, Motor, Marke oder Teilenummer")
+        self.search.setMaxLength(100)
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.refresh)
         line.addWidget(self.search,1)
@@ -168,7 +187,15 @@ class Home(QStackedWidget):
         self.group.currentIndexChanged.connect(self.refresh)
         line.addWidget(self.group)
         self.count=label("","muted",True)
-        panel.addWidget(self.count)
+        pages=QHBoxLayout()
+        pages.addWidget(self.count,1)
+        self.prev=QPushButton("‹ Zurück")
+        self.next=QPushButton("Weiter ›")
+        self.prev.clicked.connect(lambda:self.page_at(self.offset-PAGE))
+        self.next.clicked.connect(lambda:self.page_at(self.offset+PAGE))
+        pages.addWidget(self.prev)
+        pages.addWidget(self.next)
+        panel.addLayout(pages)
         self.table=QTableWidget(0,7)
         self.table.setHorizontalHeaderLabels(["Baureihe / Modell","Bereich","Hersteller","ECU / TCU","Motor","Teilenummer","Funktion"])
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -202,7 +229,8 @@ class Home(QStackedWidget):
         buttons=QHBoxLayout()
         box.addLayout(buttons)
         self.actions={}
-        for key,title,callback in [("ecu","Datei prüfen",lambda:self.files("selected")),("compare","Vergleichen",lambda:self.files("pair")),
+        for key,title,callback in [("family","ECU-Hinweise",self.family),
+                                   ("ecu","Datei prüfen",lambda:self.files("selected")),("compare","Vergleichen",lambda:self.files("pair")),
                                    ("backup","Sicherung öffnen",lambda:self.files("backup")),
                                    ("advanced","iDrive & Headunits",self.advanced),("coding","Bericht anzeigen",self.show_report)]:
             b=QPushButton(title)
@@ -211,7 +239,7 @@ class Home(QStackedWidget):
             buttons.addWidget(b)
         buttons.addStretch()
         panel.addWidget(self.detail)
-        panel.addWidget(label("Keine direkte Geräteverbindung. OBD-II liest separat und ordnet Antworten keinem Tabelleneintrag zu.","muted",True))
+        panel.addWidget(label("Die Fahrzeugauswahl startet keine Verbindung. OBD-II liest unabhängig vom Katalog.","muted",True))
         self.imported=[]
         self.raw=None
         self.clear()
@@ -221,6 +249,7 @@ class Home(QStackedWidget):
                                ("Abgasdiagnose · Bericht öffnen",self.diagnostics),
                                ("Lokale ECU-Dateien",self.files),("KM-Sicherung öffnen",lambda:self.files("unbound")),
                                ("Steuergerätebericht laden",self.load),("Import verwerfen",self.forget),
+                               ("Eigene Fahrzeugangabe löschen",self.drop_vehicle),
                                ("iDrive, SVT, TAL & Updates",self.advanced)]:
             self.menu.addAction(title,callback)
         tech=QWidget()
@@ -268,27 +297,59 @@ class Home(QStackedWidget):
         super().resizeEvent(event)
         if hasattr(self,"car"):self.car.setVisible(self.height()>=802)
         if hasattr(self,"table"):
-            self.table.setColumnHidden(4,self.width()<1130)
-            self.table.setColumnHidden(2,self.width()<1040)
-            self.table.setColumnHidden(6,self.width()<920)
+            self.columns()
             self.table.setMinimumHeight(126 if self.height()<745 else 168)
             self.connection.setText("●   Nicht verbunden" if self.width()>950 else "●   Offline")
 
+    def columns(self):
+        models=self.source.currentIndex()==MODELS
+        for col,limit in ((2,1040),(4,1130),(5,0),(6,920)):
+            self.table.setColumnHidden(col, col>=4 if models else self.width()<limit)
+        head=self.table.horizontalHeader()
+        head.setSectionResizeMode(0,QHeaderView.Stretch if models else QHeaderView.Fixed)
+        if not models:head.resizeSection(0,178)
+
     def clear(self,*_):
+        self.scope=None
         self.search.blockSignals(True)
         self.search.clear()
         self.search.blockSignals(False)
+        models=self.source.currentIndex()==MODELS
+        self.heading.setText("Fahrzeuge" if models else "Steuergeräte")
+        self.search.setPlaceholderText("Marke, Modell oder Generation" if models else "Typ, Motor, Marke oder Teilenummer")
+        self.group.setAccessibleName("ECU-Verweise" if models else "Steuergerätegruppe")
+        for key in ("vehicle_class","engine"):
+            self.captions[key].setVisible(not models)
+            self.filters[key].setVisible(not models)
+        self.order=("brand","model","series") if models else tuple(self.filters)
+        for key in self.order:
+            self.filter_box.addWidget(self.captions[key])
+            self.filter_box.addWidget(self.filters[key])
+        self.captions["series"].setText("Generation" if models else "Baureihe")
+        self.table.setHorizontalHeaderLabels(
+            ["Marke","Modell","Generation","Baujahre","","",""] if models else
+            ["Baureihe / Modell","Bereich","Hersteller","ECU / TCU","Motor","Teilenummer","Funktion"])
+        self.columns()
         self.cascade(None)
 
     def cascade(self,key):
-        rows=(REFERENCE,self.personal,self.imported)[self.source.currentIndex()]
+        models=self.source.currentIndex()==MODELS
+        rows=(REFERENCE,self.personal,vehicles.MODELS,self.imported)[self.source.currentIndex()]
+        if self.scope is not None:rows=self.scope
+        if models and self.session_vehicle:rows=(self.session_vehicle,)+rows
         reset=key is None
-        for name,cb in self.filters.items():
+        for name in self.order:
+            cb=self.filters[name]
             if reset:
                 cb.blockSignals(True)
                 cb.clear()
                 cb.addItem("Alle",None)
-                for val in sorted({getattr(r,name) for r in rows}):cb.addItem(val,val)
+                # Until a make is selected, free search is faster than 2,000 options.
+                active=not models or name=="brand" or self.filters["brand"].currentData() is not None
+                cb.setEnabled(active)
+                if active:
+                    for val in sorted({getattr(r,name) for r in rows}):
+                        if val:cb.addItem(val,val)
                 cb.blockSignals(False)
             if cb.currentData() is not None:rows=[r for r in rows if getattr(r,name)==cb.currentData()]
             if key==name:reset=True
@@ -302,32 +363,127 @@ class Home(QStackedWidget):
         self.year.blockSignals(False)
         self.group.blockSignals(True)
         self.group.clear()
-        self.group.addItem("Alle Bereiche",None)
-        for val in sorted({r.category for r in rows}):self.group.addItem(val,val)
+        if models:
+            self.group.addItem("Alle Modelle",None)
+            self.group.addItem("Mit ECU-Hinweis",True)
+        else:
+            self.group.addItem("Alle Bereiche",None)
+            for val in sorted({r.category for r in rows}):self.group.addItem(val,val)
         self.group.blockSignals(False)
         self.refresh()
 
     def refresh(self,*_):
+        year,group=self.year.currentData(),self.group.currentData()
+        if self.source.currentIndex()==MODELS:
+            tokens=vehicles.tokens(self.search.text())
+            self.results=[r for r in self.filtered if r.in_year(year) and all(t in r.search for t in tokens)
+                          and (not group or vehicles.candidates(r,year))]
+        else:
+            self.results=[r for r in self.filtered if r.in_year(year) and r.matches(self.search.text())
+                          and group in (None,r.category)]
+        self.page_at(0)
+
+    def page_at(self,start):
+        total=len(self.results)
+        self.offset=max(0,min(start,max(0,total-1)//PAGE*PAGE))
+        self.rows=self.results[self.offset:self.offset+PAGE]
+        self.prev.setVisible(total>PAGE)
+        self.next.setVisible(total>PAGE)
+        self.prev.setEnabled(self.offset>0)
+        self.next.setEnabled(self.offset+PAGE<total)
         self.table.blockSignals(True)
         self.table.clearSelection()
         self.table.setCurrentCell(-1,-1)
-        self.rows=[r for r in self.filtered if r.in_year(self.year.currentData()) and r.matches(self.search.text()) and self.group.currentData() in (None,r.category)]
+        self.table.setRowCount(0)
         self.table.setRowCount(len(self.rows))
         for i,r in enumerate(self.rows):
-            for j,text in enumerate((r.series+"   "+r.model,r.category,r.supplier,r.kind,r.engine,r.part,r.function)):
+            if isinstance(r,vehicles.Vehicle):
+                values=(r.brand,r.model,r.series or "—",r.period)
+            else:
+                values=(r.series+"   "+r.model,r.category,r.supplier,r.kind,r.engine,r.part,r.function)
+            for j,text in enumerate(values):
                 self.table.setItem(i,j,QTableWidgetItem(text))
+        self.table.scrollToTop()
         self.table.blockSignals(False)
-        kind=self.source.currentText()
-        self.count.setText(f"{kind}   /   {len(self.rows)} Treffer     ·     Keine Fahrzeugmessung")
+        hint="Baureihenhinweise · Zurücksetzen für alle Geräte" if self.scope is not None else "Keine Fahrzeugmessung"
+        if self.source.currentIndex()==MODELS:
+            brands=len({r.brand for r in self.results})
+            hint=f"{brands} {'Marke' if brands==1 else 'Marken'}  ·  Katalog"
+            if self.session_vehicle in self.results:hint+=" + Eingabe"
+        if total>PAGE:hint+=f"  ·  {self.offset+1}–{self.offset+len(self.rows)}"
+        self.count.setText(f"{total} Treffer   /   {hint}")
         if self.source.currentIndex()==1 and self.store_error:self.count.setText("Eigener Bestand nicht lesbar. Datei prüfen, kein Überschreiben.")
         self.details()
+
+    def family(self):
+        if not isinstance(self.chosen,vehicles.Vehicle):return
+        found=vehicles.candidates(self.chosen,self.year.currentData())
+        if not found:return
+        self.source.setCurrentIndex(0)
+        self.scope=found
+        self.cascade(None)
+
+    def drop_vehicle(self):
+        self.session_vehicle=None
+        self.clear()
+
+    def enter_vehicle(self):
+        from PySide6.QtWidgets import QDialog,QFormLayout
+        d=QDialog(self)
+        d.setWindowTitle("Eigene Fahrzeugangabe")
+        d.setStyleSheet(CSS)
+        box=QVBoxLayout(d)
+        box.addWidget(label("Fahrzeug eingeben","heading"))
+        box.addWidget(label("Nur für diese Sitzung und gewählte Dateiberichte.\nKeine FIN, Kennzeichen oder Kundendaten.","muted"))
+        form=QFormLayout()
+        box.addLayout(form)
+        edits=[]
+        for title in ("Marke *","Modell *","Baureihe","Baujahr","Motor"):
+            edit=QLineEdit()
+            edit.setMaxLength(48)
+            edit.setAccessibleName(title)
+            form.addRow(title,edit)
+            edits.append(edit)
+        error=label("","accent",True)
+        box.addWidget(error)
+        save=QPushButton("Fahrzeug auswählen")
+        save.setObjectName("main")
+        def submit():
+            try:self.session_vehicle=vehicles.manual(*(e.text() for e in edits))
+            except ValueError as exc:
+                error.setText(str(exc))
+                return
+            d.accept()
+        save.clicked.connect(submit)
+        box.addWidget(save)
+        if d.exec():
+            self.source.setCurrentIndex(MODELS)
+            self.clear()
+            self.table.selectRow(0)
+        d.deleteLater()
+
+    def open_log(self):
+        from .obd_log import show
+        show(self)
 
     def details(self):
         selected=self.table.selectionModel().selectedRows()
         r=self.rows[selected[0].row()] if selected else None
         self.chosen=r
         keys=[]
-        if r:
+        if isinstance(r,vehicles.Vehicle):
+            self.name.setText("  ·  ".join(v for v in (r.brand+" "+r.model,r.series,r.period,r.engine) if v))
+            found=vehicles.candidates(r,self.year.currentData())
+            self.info.setText(f"{len(found)} {'Eintrag' if len(found)==1 else 'Einträge'} zur Baureihe · Motor und Teilenummer separat prüfen." if found
+                              else "Keine belegte ECU-Zuordnung. Eigene Dateien lassen sich unabhängig prüfen.")
+            self.credit.setText("Quelle   ·   "+r.source+"   /   Fahrzeug ungeprüft")
+            keys=(["family"] if found else [])+["ecu","compare","backup"]
+        elif self.source.currentIndex()==MODELS:
+            self.name.setText(f"{vehicles.MAKES} Marken   /   {vehicles.NAMES:,} Modelle".replace(",",".") if self.rows else "Kein passender Eintrag")
+            self.info.setText("Marke wählen oder direkt suchen. Für eine Teilenummer oben zum ECU-Katalog wechseln." if self.rows else
+                              "Filter zurücksetzen oder dein Fahrzeug selbst eingeben.")
+            self.credit.setText("Offenes Endjahr bedeutet, dass das Produktionsende unbekannt ist.")
+        elif r:
             self.name.setText(f"{r.brand} {r.series} {r.model}   /   {r.kind}     ·     {r.part}")
             self.info.setText(f"{r.supplier}  /  {r.engine}  /  {r.variant}  /  {r.period}   ·   "+r.note)
             self.credit.setText("Quelle   ·   "+r.source)
@@ -368,7 +524,9 @@ class Home(QStackedWidget):
         try:
             if mode in ("pair","backup","selected"):
                 r=self.chosen
-                if r and not r.imported:
+                if isinstance(r,vehicles.Vehicle):
+                    d.set_vehicle(r)
+                elif r and not r.imported:
                     d.set_context(r)
             if mode in ("backup","unbound"):
                 folder=QFileDialog.getExistingDirectory(self,"KM-Sicherung mit report.json")
@@ -405,7 +563,7 @@ class Home(QStackedWidget):
         self.raw=None
         self.imported=[]
         self.source.setCurrentIndex(0)
-        if self.source.count()>2:self.source.removeItem(2)
+        if self.source.count()>3:self.source.removeItem(3)
         self.clear()
 
     def load(self):
@@ -424,7 +582,7 @@ class Home(QStackedWidget):
         self.raw=raw
         self.imported=rows
         self.source.addItem("Eigener Bericht")
-        self.source.setCurrentIndex(2)
+        self.source.setCurrentIndex(3)
 
     def show_report(self):
         if not self.raw or not self.chosen or not self.chosen.imported:return

@@ -10,7 +10,7 @@ def main():
     parser = argparse.ArgumentParser(description="KM BMW TOOLKIT · Offline-Entwicklung")
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("doctor", help="Lokale Desktop-Abhängigkeiten prüfen")
-    desktop = commands.add_parser("desktop", help="Headunit-Verwaltung öffnen")
+    desktop = commands.add_parser("desktop", help="Fahrzeuge, Diagnose und Dateien öffnen")
     desktop.add_argument("--smoke-test", action="store_true", help="Fenster prüfen und schließen")
     commands.add_parser("profiles", help="Entwicklungsstand pro System")
     for action, description in (("preview", "Synthetische Messwerte anzeigen"),

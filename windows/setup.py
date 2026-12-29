@@ -53,7 +53,7 @@ def known(folder):
 
 def shortcut(folder,exe):
     folder.mkdir(parents=True,exist_ok=True)
-    final=folder/"KM BMW Toolkit RC12.lnk"
+    final=folder/"KM BMW Toolkit RC13.lnk"
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         link=Path(tmp)/"new.lnk"
         cmd=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
@@ -179,7 +179,7 @@ class Wizard(QWidget):
         self.detail.setText([
             "Mit dem BMW Toolkit kannst du Diagnosedaten lesen, lokale ECU-Dateien vergleichen und Berichte sichern.\n\n"+
             "Die Einrichtung gilt nur für dein Windows-Konto. Ältere Versionen bleiben erhalten.\n\nInstalliere nur Pakete aus geprüfter Quelle. Bis zum Klick auf „Installieren“ kannst du ohne Änderungen abbrechen.",
-            "Der feste Versionsordner schützt deine bisherigen Installationen. Im Startmenü erhält RC12 einen eigenen Eintrag.",
+            "Der feste Versionsordner schützt deine bisherigen Installationen. Im Startmenü erhält RC13 einen eigenen Eintrag.",
             "Nur für dieses Konto  ·  Startmenü"+("  +  Desktop" if self.desktop.isChecked() else "")+"\n\nDie Paketprüfung und ein Starttest erfolgen vor der Übernahme.",
             "Paket vorbereiten …"][i])
         self.location.setText(str(self.root/VERSION))
@@ -221,7 +221,7 @@ class Wizard(QWidget):
             self.bar.hide()
         else:
             self.title.setText("Installiert mit Hinweis" if self.worker.notes else "Installation abgeschlossen")
-            self.detail.setText("\n".join(self.worker.notes) or "Öffne KM BMW Toolkit RC12 über das Startmenü.")
+            self.detail.setText("\n".join(self.worker.notes) or "Öffne KM BMW Toolkit RC13 über das Startmenü.")
             self.location.setText(str(self.root/VERSION/"KM-BMW-Toolkit.exe"))
             self.location.show()
             self.bar.setValue(100)

@@ -1,5 +1,16 @@
 # Änderungen
 
+## 2.3.0-rc13 · KM Fahrzeug-Toolkit
+
+**Developer Beta · Quellcode.** Das bestehende Projekt öffnet jetzt das herstellerübergreifende Modellverzeichnis. Repository, Windows-Paketkennung und persönliche Bestände bleiben erhalten.
+
+- 142 Marken, 2.377 unterschiedliche Marken-/Modellpaare, 4.642 Generationseinträge und freie Eingabe. [Datenstand, Lizenz und Testdaten](docs/RC13.md).
+- Neun Verweise auf die bisherigen 16 ECU-Katalogeinträge. Modellangaben bleiben im Dateibericht ungeprüft. Keine automatische ECU- oder Fahrzeugzuordnung.
+- Lokale Auswertung von acht OBD-II-Messgrößen aus einzelnen Antworten. Keine neuen Fahrzeugabfragen.
+- Linux mit Qt, Desktop-Start und 41 gezielten Tests bestanden. Komplette Regression, Windows-Installation, Hardware und Signatur bleiben offen. Keine Binärveröffentlichung.
+
+The desktop opens on a multi-make index. Existing BMW tools are retained. The new offline Mode 01 decoder does not make additional vehicle requests.
+
 ## 2.3.0-rc12 · Community Developer Beta
 
 **Source only.** The Windows installer and portable build remain private. The stable update channel excludes this preview.

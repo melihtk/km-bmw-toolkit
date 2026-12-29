@@ -40,6 +40,7 @@ class RC10(unittest.TestCase):
         self.assertFalse(d.job)
 
     def test_filter(self):
+        self.h.source.setCurrentIndex(0)  # ECU catalogue
         self.h.search.setText("0281 019 963")
         self.assertEqual(self.h.rows[0].series,"F22")
         self.h.search.setText("220d xDrive")

@@ -1,49 +1,54 @@
-![KM MOTOREN · KM BMW Toolkit · RC12 Community Beta](docs/images/km.svg)
+![KM MOTOREN · Fahrzeug-Toolkit · RC13](docs/images/km.svg)
 
-# KM BMW Toolkit · 2.3.0-rc12
+# KM Fahrzeug-Toolkit · 2.3.0-rc13
 
-**Community Developer Beta · Source only · Windows x64 · Python 3.12 · Qt 6.8.3**
+**Community Developer Beta** · Quellcode / Source only · Windows x64 · CPython 3.12 · Qt 6.8.3
 
-[Deutsch](#deutsch) · [English](#english) · [Windows](#windows) · [Screenshots](#screenshots) · [Release notes](CHANGELOG.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
+[Deutsch](#deutsch) · [English](#english) · [Installation](#windows) · [Bilder](#screenshots) · [Datenquellen](docs/RC13.md) · [Mitmachen](CONTRIBUTING.md) · [Fehler melden](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
-![RC12 mit Steuergerätekatalog und dem Status Nicht verbunden](docs/images/rc12-home.png)
+| Marken / Makes | Modelle / Models | Generationen / Generations | ECU-Katalog / ECU entries |
+|---:|---:|---:|---:|
+| 142 | 2.377 | 4.642 | 16 Einträge für 4 Marken |
+
+![RC13 im Modellverzeichnis mit Markenauswahl, Baujahr, Suche und getrenntem Verbindungsstatus](docs/images/rc13-home.png)
 
 ## Deutsch
 
-Suche eine ECU nach Fahrzeug oder Teilenummer, vergleiche zwei lokale Dateien und prüfe, welche Nachweise für eine iDrive-App fehlen. Zum Einstieg brauchst du weder Fahrzeug noch Adapter. Die Oberfläche ist deutsch.
+Wähle ein Fahrzeug, prüfe eigene Dateien oder werte vorhandene OBD-II-Antworten aus. Das bisherige KM BMW Toolkit läuft im selben Projekt weiter. Die BMW-Werkzeuge findest du über **iDrive-Apps** und **Werkzeuge**.
 
-**Erster Test in zwei Minuten** nach der Installation der Abhängigkeiten
+**Ein Modell im Verzeichnis belegt keine Diagnoseunterstützung.** Über **Mit ECU-Hinweis** erreichst du neun Generationseinträge mit Verweisen auf den bisherigen Katalog für Audi, BMW, Mercedes-Benz und Volkswagen. Die konkrete Teilenummer und der Softwarestand bleiben zu prüfen.
 
-1. Suche im Startfenster nach `EDC17C50`. Vergleiche die beiden möglichen Teilenummern für den F22. Die Auswahl ist ein Katalogeintrag.
-2. Öffne **iDrive-Apps** und wähle **Evo ID4**. Trage als öffentlich dokumentiertes Beispiel `NBTevo_E16382A` ein. Wechsle zwischen CarPlay und Partikelfilter. Ohne Messbericht muss „Nicht verfügbar“ erscheinen.
-3. Melde Abweichungen mit [dieser Vorlage](https://github.com/melihtk/km-bmw-toolkit/issues/new?template=fehler.md). Nenne bitte Version, Betriebssystem und reproduzierbare Schritte. Behalte FIN, Logs, Originaldateien und private Pfade bei dir.
+### Erster Test ohne Auto
 
-### Was du prüfen kannst
+1. Suche nach `VW Golf`, wähle **Mk6 (Type 5K)** und öffne **ECU-Hinweise**. Der Katalog nennt eine mögliche Variante. Über **Auswahl zurücksetzen** findest du alle 16 Einträge.
+2. Wechsle oben in das **Modellverzeichnis**. Probiere `Tesla` oder **Fahrzeug eingeben** für eine fehlende Variante. Vergleiche unter **Vergleichen** zwei selbst erstellte Textdateien. Prüfe Größe, Hash und Byteunterschiede.
+3. Öffne **OBD-Daten auswerten** und verwende die [synthetischen Testzeilen](docs/RC13.md#obd-ii). Ändere einen Wert und prüfe, ob die alte Auswertung verschwindet.
+4. Zum Test der BMW-Werkzeuge wähle **iDrive-Apps → Evo ID4**. Prüfe, dass ohne Bericht keine Messwerte angezeigt werden.
 
-| Bereich | In RC12 verfügbar | Grenze |
+### Welche Funktion passt zu meinem Fahrzeug?
+
+| Bereich | Was du lokal prüfen kannst | Was offen bleibt |
 |---|---|---|
-| [Katalog](docs/RC10.md) | 16 Einträge, vier Marken, Filter und persönlicher CSV-/JSON-Bestand | Mögliche Varianten, keine automatische Gerätezuordnung |
-| [ECU-Dateien](docs/ECU-Dateien.md) | Hash, Bytevergleich, Hexsuche, lokale Sicherung, Akte, JSON | Keine Kennfeldänderung oder interne Prüfsummenfreigabe |
-| HU-Prüfung | SVT, TAL, SWE und Loglisten inklusive IBAD | Kein Flashplan und keine Freischaltung |
-| [iDrive-Apps](docs/RC12.md) | Ziel, Rechteangaben, Hashes, optionales CMS und Backup im KM-Prüfformat | Keine native App enthalten. Installation gesperrt |
-| [ELM327](KUNDENMODUS.md) | Einzelne lesende OBD-II-Abfragen bei Unterstützung | Fahrzeugtest ausstehend. Kein vollständiges ECU-Abbild |
-| [BMW ENET](docs/RC11.md) | Gezielter FIN-Abgleich an bekannter Gateway-IP nach Bestätigung | Experimentell, kein Scan oder Modellnachweis |
-| K+DCAN, ICOM, J2534 | Lokale Schnittstellenhinweise, separater EdiabasTest-Textimport | Keine direkte BMW-Diagnose über diese Adapter |
+| [Modellverzeichnis](docs/RC13.md) | Marke, Modell, Generation, Baujahr, freie Eingabe | Regionen, Varianten, Antrieb und Ausstattung sind nicht vollständig erfasst |
+| [ECU-Katalog](docs/RC10.md) | Teilenummern, eigene CSV-/JSON-Einträge und Berichte | Zuordnung zum konkreten Fahrzeug |
+| [Dateien](docs/ECU-Dateien.md) | SHA-256, Bytevergleich, Hexsuche, lokale Sicherung und JSON-Bericht | Keine Kennfeldänderung, interne Prüfsummenfreigabe oder Firmwareauslesung |
+| [OBD-II offline](docs/RC13.md#obd-ii) | Acht Messgrößen aus einzelnen Mode-01-Antworten einer Quelle | Keine Identifikation, kein Livebetrieb, kein Herstellerprotokoll |
+| [ELM327](KUNDENMODUS.md) | Bestehende separate Leseabfragen für unterstützte Dienste | Adapter und Fahrzeug müssen die Abfrage unterstützen. Hardwaretest ausstehend |
+| [BMW ENET](docs/RC11.md) | Experimenteller FIN-Abgleich an bekannter Gateway-IP nach Bestätigung | Kein Netzwerkscan oder Modellnachweis |
+| K+DCAN, ICOM, J2534 | Hinweise und separater EdiabasTest-Textimport | Keine direkte Diagnose über diese Adapter |
+| [BMW iDrive](docs/RC12.md) | SVT, TAL, SWE, IBAD und lokale Paketprüfung | Kein Flash, keine Aktivierung und keine freigegebene HU-Installation |
 
-**Community-Testumfang** · Nutze eine eigene isolierte Umgebung und synthetische Dateien. Lass echte Fahrzeuge getrennt. Es gibt keine Freigabe für Fahrzeugbetrieb, Codierung, Flashen, CarPlay-Aktivierung oder Änderungen an Abgassystemen. Die Updateprüfung ist manuell. Freigegebene Signierer fehlen und die Installation bleibt gesperrt.
+Teste die Beta offline mit synthetischen Eingaben. Lass das Fahrzeug getrennt. Es gibt keine Freigabe zur Fahrzeugprogrammierung. Die Updateprüfung ist manuell. Ohne freigegebene Signierer bleibt die Installation gesperrt.
+
+**Hilf uns, deine Baureihe zu ergänzen.** Nutze die [Modellvorlage](https://github.com/melihtk/km-bmw-toolkit/issues/new?template=modell.md) für Lücken. Nenne in der [Kompatibilitätsvorlage](https://github.com/melihtk/km-bmw-toolkit/issues/new?template=profil.md) Marke, Modell, Generation, Bauzeitraum und eine öffentlich prüfbare Quelle. Behalte FIN, Kennzeichen, Logs, Originaldateien und Kundendaten bei dir.
 
 ## English
 
-Search the ECU catalogue by vehicle or part number, compare local files, and inspect an iDrive package without connecting a car. The interface is in German. Start with `EDC17C50` and compare the two F22 candidates. Under **iDrive-Apps**, try **Evo ID4** and the example firmware above. Switching to the particulate filter should show unavailable values until a report is imported.
+The existing KM BMW Toolkit now opens on a multi-make vehicle index. Search 142 makes, 2,377 distinct make/model combinations and 4,642 generation records. **Fahrzeug eingeben** adds an unlisted vehicle for the current session. Select **Vergleichen** to compare two local files. **OBD-Daten auswerten** decodes eight standard Mode 01 signals from pasted, single-source responses. The interface is in German.
 
-| Area | Available for testing | Limits |
-|---|---|---|
-| Offline | Catalogue filters and imports, ECU comparison, backups, JSON reports, SVT/TAL/SWE inspection | Catalogue matches do not establish compatibility |
-| Head units | Separate Classic, Evo ID4, Evo ID5/6, CIC and EntryNav2 profiles, local package checks | No native payload or installation approval |
-| Read-only interfaces | ELM327 requests and targeted ENET identification code, EdiabasTest text import | Hardware validation pending. Keep community tests offline |
-| Distribution | Source and build instructions | No signed Windows download, automatic installation or stable update |
+Model coverage is independent of diagnostic support. Only nine generation records link to the 16 existing ECU catalogue entries across four makes. For an offline test, search for `VW Golf`, select **Mk6 (Type 5K)** and open **ECU-Hinweise**. Try the [synthetic OBD fixture](docs/RC13.md#obd-ii) or compare two text files. BMW iDrive tools remain available. No vehicle, firmware access or subscription is required for these tests.
 
-Please [report an issue](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose) or [contribute a regression test](CONTRIBUTING.md). Use synthetic data only. Keep VINs, customer data, firmware and raw logs private.
+Keep vehicles disconnected during beta testing. Hardware support and Windows distribution remain unverified for RC13. No signed binaries or stable auto-update are offered. Please [report reproducible issues](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose) or [contribute a test](CONTRIBUTING.md) with public evidence and synthetic inputs only.
 
 ## Windows
 
@@ -61,8 +66,11 @@ $py = ".\.venv\Scripts\python.exe"
 
 ### Tests
 
+Die erste Testgruppe prüft gezielt die Erweiterungen in RC13. The final command runs the complete regression suite.
+
 ```powershell
 & $py -m kmtoolkit desktop --smoke-test
+& $py -m unittest discover -s tests -p "test_rc13.py" -v
 & $py -m unittest discover -s tests -v
 ```
 
@@ -77,7 +85,7 @@ Nur für Entwickler in einer separaten Windows-Testumgebung. PyInstaller ist ein
 & $py windows/build.py
 ```
 
-Ausgabe unter `out/2.3.0-rc12/`. Nur lokal prüfen. Bei Sicherheitswarnungen abbrechen. Keep Windows protections enabled. Do not redistribute unsigned builds.
+Ausgabe unter `out/2.3.0-rc13/`. Nur lokal prüfen. Bei Sicherheitswarnungen abbrechen. Keep Windows protections enabled. Do not redistribute unsigned builds.
 
 ### Linux x64
 
@@ -90,7 +98,21 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python -m unittest discover -s tests -v
 
 ## Screenshots
 
-Echte RC12-Ansichten aus dem Linux-Quellstart mit Qt. Kein Fahrzeug verbunden. The file comparison uses two synthetic byte sequences.
+Echte Qt-Ansichten der RC13-Quellfassung unter Linux. Kein Fahrzeug angeschlossen.
+
+![Golf VI im Modellverzeichnis mit Link zum ECU-Katalog](docs/images/rc13-golf.png)
+
+*Die Baureihe führt zu möglichen Varianten. The vehicle selection never opens a connection.*
+
+| Generationen mit ECU-Hinweis | Lokale OBD-II-Auswertung |
+|---|---|
+| ![Gefilterte Baureihen mit Verweisen auf den ECU-Katalog](docs/images/rc13-family.png) | ![Acht Messgrößen aus der synthetischen Testeingabe, keine Fahrzeugmessung](docs/images/rc13-obd.png) |
+
+*Die OBD-Werte stammen aus dem Regressionstest. Synthetic input only.*
+
+### Weitere Werkzeuge aus RC12
+
+Die folgenden Bilder zeigen die vorherige Fassung. Der Dateivergleich nutzt synthetische Daten. Earlier RC12 screenshots show the existing BMW and file tools.
 
 ![Katalogsuche nach ECU-Familie mit mehreren Zuordnungen](docs/images/rc12-catalog.png)
 

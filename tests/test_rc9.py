@@ -26,6 +26,7 @@ class CatalogTests(unittest.TestCase):
 
     def home(self):
         h=Home(Manager())
+        h.source.setCurrentIndex(0)  # ECU catalogue
         h.show()
         self.app.processEvents()
         self.addCleanup(h.close)

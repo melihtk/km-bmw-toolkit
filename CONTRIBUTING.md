@@ -2,6 +2,15 @@
 
 [Fehler](https://github.com/melihtk/km-bmw-toolkit/issues/new?template=fehler.md) · [Funktion](https://github.com/melihtk/km-bmw-toolkit/issues/new?template=feature.md) · [Kompatibilität](https://github.com/melihtk/km-bmw-toolkit/issues/new?template=profil.md)
 
+## Eine Baureihe ergänzen / Add a vehicle
+
+1. Im **Modellverzeichnis** nach Marke, Modell und Generation suchen. Fehlende Einträge mit öffentlichen Quellen, Markt und Zeitraum [melden](https://github.com/melihtk/km-bmw-toolkit/issues/new?template=modell.md).
+2. Modell, Teilezuordnung und Protokoll getrennt belegen. Ein Modellname reicht für eine ECU-Verknüpfung nicht aus. Eigene Daten lokal über **Katalog +** testen.
+3. Den gepinnten Datensatz nur als geprüfte Version samt Lizenz, Prüfsumme, [Herkunft](docs/RC13.md) und aktualisierten Tests ändern. Für eine neue Verknüpfung auch ein Gegenbeispiel mit abweichender Generation testen.
+4. Die [Testanleitung](README.md#tests) enthält den gezielten RC13-Lauf und die Gesamtsuite.
+
+For each contribution, distinguish the model record, the part match and the protocol. Provide public sources, licensing and a synthetic negative test for a nearby variant.
+
 ## Gute erste Aufgaben
 
 - Den ECU-Dateidialog mit zwei kleinen Testdateien auf verschiedenen Windows-Systemen wiederholt prüfen. Zeit bis zum Abschluss und letzten erfolgreichen Schritt nennen.

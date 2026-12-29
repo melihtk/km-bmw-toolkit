@@ -148,7 +148,7 @@ class Manager(QWidget):
         super().__init__()
         self.setObjectName("root")
         self.internal=internal
-        self.setWindowTitle("KM BMW Toolkit 2.3.0-rc12   /   Dateien und Diagnose")
+        self.setWindowTitle("KM BMW Toolkit 2.3.0-rc13   /   Dateien und Diagnose")
         screen = QApplication.primaryScreen().availableGeometry()
         self.resize(min(1260,screen.width()-24) if screen.width()>980 else 1210,
                     min(850,screen.height()-64) if screen.height()>700 else 800)
@@ -172,7 +172,7 @@ class Manager(QWidget):
         brand=label(side,"","brand")
         brand.setTextFormat(Qt.TextFormat.RichText)
         brand.setText('<i><span style="color:#ff3949">///</span> KM</i>  Toolkit')
-        label(side,"BMW   /   RC12","caption")
+        label(side,"BMW   /   RC13","caption")
         side.addSpacing(25)
         label(side,"HEADUNITS","caption")
         self.nav = ProfileList()
@@ -560,7 +560,7 @@ class Manager(QWidget):
             report.append(ev.format_report(data))
         self.status.setText(" · ".join(issues) if issues else state)
         self.status.setStyleSheet("color:#ffc081" if issues or self.error or "NICHT PASSEND" in state else "")
-        self.record = {"schema":"km.desktop/2.1", "version":"2.3.0-rc12", "swe_comparison":self.comparison, "checked_utc": self.checked,
+        self.record = {"schema":"km.desktop/2.1", "version":"2.3.0-rc13", "swe_comparison":self.comparison, "checked_utc": self.checked,
                        "sources": self.sources, "svt": data, "svt_error": self.error or None,
                        "tal": self.tal_data, "istep_manual": step or None,
                        "reference_comparison": self.hash_note or None,
