@@ -28,7 +28,12 @@ def build():
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         work=Path(tmp)
         out=work/"release"
-        base=[sys.executable,"-m","PyInstaller","--windowed","--noupx","--specpath",work,
+        from PySide6.QtWidgets import QApplication
+        from kmtoolkit.brand import write_icon
+        ui=QApplication([])
+        logo=work/"km.ico"
+        write_icon(logo)
+        base=[sys.executable,"-m","PyInstaller","--windowed","--icon",logo,"--noupx","--specpath",work,
               "--distpath",out,"--workpath",work/"work","--paths",ROOT]
         def data(src,sub):
             return ["--add-data",str(src)+";"+sub]
@@ -39,6 +44,8 @@ def build():
         for folder in ("LICENSES",):
             shutil.copytree(ROOT/folder,out/app/folder)
         shutil.copy2(ROOT/"KUNDENMODUS.md",out/app)
+        for extra in ("KM-Beispiel.json","KM-Beispiel.csv","RC11.md","RC12.md"):
+            shutil.copy2(ROOT/"docs"/extra,out/app)
         from importlib.metadata import distribution
         import json
         licenses=out/app/"LICENSES"
@@ -63,6 +70,7 @@ def build():
         checksum.write_text(hashlib.sha256(payload.read_bytes()).hexdigest())
         prefix=f"{app}-{VERSION}-win-x64"
         run(*base,"--onefile","--name",prefix+"-Setup",*data(payload,"."),*data(checksum,"."),ROOT/"windows/setup.py")
+        run(out/(prefix+"-Setup.exe"),"--smoke-test")
         shutil.copyfile(payload,out/(prefix+"-Portable.zip"))
         (out/"SHA256SUMS").write_text("".join(hashlib.sha256(f.read_bytes()).hexdigest()+"  "+f.name+"\n" for f in sorted(out.iterdir()) if f.is_file()))
         out.rename(dest)

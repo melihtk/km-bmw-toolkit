@@ -38,6 +38,28 @@ try {
   @{identity=$id}|ConvertTo-Json -Compress
   return
  }
+ if($env:KM_SERVICE -in @('0904','0906','090A','0902','03')){
+  $stage='info'
+  $mode=$env:KM_SERVICE
+  $query=if($mode -eq '03'){'0100'}else{'0900'}
+  $mask=Read-Reply $query
+  $hex=($mask -replace ('^'+$query+'\s+'),'') -replace ' ',''
+  $prefix=if($mode -eq '03'){'4100'}else{'4900'}
+  if($hex -notmatch ('^'+$prefix+'[0-9A-F]{8}$')){throw 'Mask'}
+  $bit=if($mode -eq '03'){1}else{[Convert]::ToInt32($mode.Substring(2),16)}
+  if(([Convert]::ToUInt32($hex.Substring(4),16) -band ([long]1 -shl (32-$bit))) -eq 0){$stage='missing';throw 'Support'}
+  $proto=Read-Reply 'ATDPN'
+  if($proto -notmatch '^(ATDPN\s+)?A?[6789]$'){throw 'CAN'}
+  $result=@{identity=$id;mask=$mask;protocol=$proto}
+  if($mode -eq '03'){
+   $state=Read-Reply '0101'
+   if((($state -replace '^0101\s+','') -replace ' ','') -notmatch '^4101[0-9A-F]{8}$'){throw 'State'}
+   $result['state']=$state
+  }
+  $result['answer']=Read-Reply $mode
+  $result|ConvertTo-Json -Compress
+  return
+ }
  $stage='vehicle'
  $caps=Read-Reply '0100'
  $data=($caps -replace '^0100\s+','' -replace ' ','')
@@ -120,6 +142,8 @@ class ReadFailure(ValueError):
 
 
 ERRORS={
+    "missing":"Die Unterstützungsmaske bestätigt diese Abfrage nicht.",
+    "info":"Keine eindeutige CAN-Antwort. Protokoll, Unterstützung und Anzahl der Antworten prüfen.",
     "port":"COM-Port nicht verfügbar. Anschluss, Treiber und andere Diagnoseprogramme prüfen.",
     "adapter":"Port geöffnet. Keine eindeutige ELM327-Kennung. Baudrate und Adapter prüfen.",
     "vehicle":"Adapter antwortet. Keine eindeutige OBD-II-Antwort auf 0100. Zündung und Protokoll prüfen.",
@@ -128,12 +152,14 @@ ERRORS={
 }
 
 
-def snapshot(port,baud,adapter_only=False):
+def snapshot(port,baud,adapter_only=False,service="01"):
+    from .obd_info import INFO,report
+    if service not in ("01","03",*INFO):raise ReadFailure("info")
     if not re.fullmatch(r"COM[1-9][0-9]{0,2}",port) or port not in ports() or baud not in ("38400","9600","115200"):
         raise ReadFailure("port")
     ps=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
     r=subprocess.run([str(ps),"-NoProfile","-NonInteractive","-Command",READ],
-        env=dict(os.environ,KM_OBD_PORT=port,KM_OBD_BAUD=baud,KM_ONLY_ADAPTER="1" if adapter_only else "0"),
+        env=dict(os.environ,KM_SERVICE=service,KM_OBD_PORT=port,KM_OBD_BAUD=baud,KM_ONLY_ADAPTER="1" if adapter_only else "0"),
         timeout=19,capture_output=True,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
     data=json.loads(r.stdout)
     if not isinstance(data,dict):
@@ -143,6 +169,9 @@ def snapshot(port,baud,adapter_only=False):
     if adapter_only:
         return identity(data)
     try:
+        if service!="01":
+            try:return report(data,service,identity(data))
+            except (ValueError,KeyError,TypeError) as error:raise ReadFailure("info") from error
         return measurement(data)
     except ReadFailure:
         raise
@@ -212,6 +241,11 @@ class Reader(QDialog):
         self.rate.addItems(["Baud wählen","38400","9600","115200"])
         self.read=QPushButton("Einmal lesen")
         for v in (self.port,self.refresh,self.rate,self.probe,self.read):row.addWidget(v)
+        self.service=QComboBox()
+        for title,key in [("Messwerte   /   Kühlmittel, Drehzahl, Tempo","01"),("Kalibrierungskennung   /   CALID","0904"),("Prüfwert   /   CVN","0906"),("Steuergerätename   /   ECU","090A"),("Gespeicherte OBD-Fehler lesen   /   03","03"),("FIN lokal anzeigen   /   kein Export","0902")]:
+            self.service.addItem(title,key)
+        self.service.currentIndexChanged.connect(self.reset)
+        box.addWidget(self.service)
         self.confirm=QCheckBox("Port und Adapter geprüft · Fahrzeug steht · Zündung an")
         box.addWidget(self.confirm)
         for v in (self.port,self.rate):
@@ -274,7 +308,7 @@ class Reader(QDialog):
         if self.busy or not self.read.isEnabled():return
         self.busy=True
         self.reset()
-        controls=(self.port,self.rate,self.refresh,self.file,self.confirm)
+        controls=(self.port,self.rate,self.refresh,self.file,self.confirm,self.service)
         for control in controls:control.setEnabled(False)
         self.view.clear()
         self.status.setText("Adapter prüfen …" if adapter_only else "Adapter und OBD-II prüfen · bis 19 Sekunden")
@@ -282,13 +316,23 @@ class Reader(QDialog):
         timer=QTimer()
         try:
             with ThreadPoolExecutor(max_workers=1) as pool:
-                task=pool.submit(snapshot,self.port.currentText(),self.rate.currentText(),adapter_only)
+                service=self.service.currentData()
+                args=() if adapter_only or service=="01" else (service,)
+                task=pool.submit(snapshot,self.port.currentText(),self.rate.currentText(),adapter_only,*args)
                 timer.timeout.connect(lambda:loop.quit() if task.done() else None)
                 timer.start(30)
                 if not task.done():loop.exec()
                 result=task.result()
             if adapter_only:
                 self.view.setPlainText("Adapterantwort · "+result+"\\nFahrzeug nicht abgefragt. Kennung ist kein Echtheitsnachweis. Port geschlossen.")
+            elif service!="01":
+                self.view.setPlainText(result["label"]+"   /   "+result["measured_utc"]+
+                    "\nOBD-II CAN · Einzelantwort · Port geschlossen\n\n"+
+                    ("\n".join(result["values"]) or "Keine gespeicherten Codes in dieser Antwort.")+
+                    "\n\nKeine vollständige Steuergeräteinventur oder Firmware-Datei.")
+                if service!="0902":
+                    self.report=result
+                    self.save.setEnabled(True)
             else:
                 self.view.setPlainText("Adapter · "+result["adapter_response"]+"  |  OBD-II antwortet · "+result["measured_utc"]+
                     "\\nEinzelmessung · Port geschlossen · Modell und Steuergeräte unbekannt\\n\\n"+"\\n".join(lines(result)))

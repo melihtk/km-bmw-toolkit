@@ -1,13 +1,13 @@
 ---
-name: Fehler melden
-about: Reproduzierbarer Fehler in der Offline-Vorschau
-title: "[Fehler] "
+name: Fehler melden / Bug
+about: Reproduzierbare Schritte in der Entwickler-Beta
+title: "[Bug] "
 ---
 
-Bitte nur synthetische Beispiele verwenden. Keine FIN, Originalprotokolle, Zugangsdaten, persönlichen Pfade oder fremde Dateien veröffentlichen.
+- Version / commit, OS, Python, Qt, display scaling
+- Ansicht und Schritte / screen and steps with synthetic data
+- Erwartet / expected
+- Beobachtet / observed
+- Häufigkeit und Dauer / frequency, duration and last completed step
 
-- Version oder Commit, Betriebssystem, Python und Browser
-- Modul und gewähltes Profil
-- Schritte mit der mitgelieferten Testdatei
-- Erwartetes Ergebnis
-- Tatsächliches Ergebnis und Häufigkeit
+Keine FIN, Kundendaten, Pfade, Schlüssel, Logs oder Originaldateien. No VIN, personal data, paths, secrets, raw logs or firmware. For vulnerabilities see SECURITY.md.

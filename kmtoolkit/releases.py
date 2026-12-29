@@ -5,7 +5,7 @@ import re
 import urllib.request
 from pathlib import Path
 
-VERSION = "2.3.0-rc7"
+VERSION = "2.3.0-rc12"
 REPO = "melihtk/km-bmw-toolkit"
 ROOT = "https://github.com/" + REPO + "/releases"
 API = "https://api.github.com/repos/" + REPO + "/releases/latest"
@@ -24,7 +24,7 @@ def candidate(data):
         raise ValueError("Kein stabiler Versionstag")
     if (data.get("draft") is not False or data.get("prerelease") is not False
             or not data.get("published_at") or data.get("html_url") != ROOT+"/tag/"+tag):
-        raise ValueError("Keine bestÃ¤tigte VerÃ¶ffentlichung")
+        raise ValueError("Keine bestätigte Veröffentlichung")
     version = tag[1:]
     current = VERSION.split("-")[0]
     if tuple(map(int,version.split("."))) < tuple(map(int,current.split("."))) or version == VERSION:
@@ -51,7 +51,16 @@ def latest():
         raw=r.read(524289)
         if r.url!=API or len(raw)>524288:
             raise ValueError("Unerwartete Antwort")
-        return candidate(json.loads(raw))
+        data=json.loads(raw)
+        info=candidate(data)
+        if info:
+            name=info["name"]+".p7m"
+            proofs=[a for a in data["assets"] if isinstance(a,dict) and a.get("name")==name]
+            if (len(proofs)!=1 or proofs[0].get("state")!="uploaded"
+                    or proofs[0].get("browser_download_url")!=ROOT+"/download/v"+info["version"]+"/"+name
+                    or type(proofs[0].get("size")) is not int or not 0<proofs[0]["size"]<=65536):
+                raise ValueError("Signiertes Begleitmanifest fehlt oder ist nicht eindeutig.")
+        return info
 
 
 def verify(path, release):
@@ -104,7 +113,7 @@ def stage(info,base,progress):
         raise ValueError("Kein freigegebenes KM-Zertifikat")
     v=info["version"]
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",v) or info["name"]!=f"KM-BMW-Toolkit-{v}-win-x64-Setup.exe":
-        raise ValueError("UngÃ¼ltige Paketbezeichnung")
+        raise ValueError("Ungültige Paketbezeichnung")
     url=ROOT+"/download/v"+v+"/"+info["name"]
     base.mkdir(exist_ok=True,parents=True)
     folder=Path(tempfile.mkdtemp(dir=base))
@@ -125,11 +134,11 @@ def stage(info,base,progress):
                     break
                 n+=len(block)
                 if n>info["size"]:
-                    raise ValueError("Download zu groÃŸ")
+                    raise ValueError("Download zu groß")
                 out.write(block)
                 progress(n,info["size"])
         if not verify(dest,info) or not signature_ok(dest):
-            raise ValueError("PrÃ¼fsumme oder Herausgeber ungÃ¼ltig")
+            raise ValueError("Prüfsumme oder Herausgeber ungültig")
         final=folder/info["name"]
         os.replace(dest,final)
         return final

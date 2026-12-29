@@ -1,5 +1,18 @@
 # Änderungen
 
+## 2.3.0-rc12 · Community Developer Beta
+
+**Source only.** The Windows installer and portable build remain private. The stable update channel excludes this preview.
+
+- RC8–RC10 introduced the guided ECU catalogue, personal CSV/JSON imports, connection selection and manual GitHub release checks.
+- RC11 added an experimental single-target BMW ENET VIN comparison and EdiabasTest text import. Vehicle validation remains open.
+- RC12 adds local head unit package review and offline report views for injection, boost and DPF. No vehicle write, CarPlay activation, flash or native payload.
+- Public preparation adjusts table contrast, documentation, test identifiers and the Windows CMS test executable path. It retains the existing file-specific licensing terms.
+
+**Prüfstand der Software** · Linux-Quelltest mit Qt 6.8.3 und Python 3.12. 179 Tests bestanden, drei Windows-Prüfungen übersprungen. Die private Windows-Basis bestand 177 von 182 Tests, fünf wurden übersprungen. Zwei zusätzliche Läufe mit gepackten Modulen hingen im älteren ECU-Dateidialog. Zwei Wiederholungen bestanden jeweils 70 von 72 Prüfungen, zwei wurden übersprungen. Ursache offen. Die öffentliche Fassung ist nicht auf einem unabhängigen Windows-System abgenommen.
+
+Please report reproducible issues using synthetic data via [GitHub Issues](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose). Keep the vehicle disconnected. No real logs, VINs, firmware or customer data.
+
 ## 2.3.0-rc7 · Developer Preview aus dem Quellcode
 
 - Windows-Dateizeiten über vergleichbare Felder prüfen. Separate Kontrolle des Handle-Zeitstempels.

@@ -1,0 +1,20 @@
+{
+  "schema": "km.catalog/1",
+  "rows": [
+    {
+      "vehicle_class": "Pkw",
+      "brand": "BMW",
+      "series": "F22",
+      "model": "220d xDrive",
+      "variant": "140 kW",
+      "since": "2015-03",
+      "until": "",
+      "engine": "B47",
+      "category": "Motor",
+      "supplier": "Bosch",
+      "kind": "EDC17C50",
+      "part": "0281019963",
+      "source": "Bosch Electronic Service · edc17c50-0281019963001"
+    }
+  ]
+}

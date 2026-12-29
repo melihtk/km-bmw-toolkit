@@ -71,6 +71,30 @@ def digest(path, output=None):
     return {"bytes": start.st_size, "sha256": sha.hexdigest()}, stamp(start)
 
 
+def file_hint(path,expected):
+    with local(path).open("rb") as stream:
+        if stamp(os.fstat(stream.fileno()))!=expected:raise ValueError("Datei ersetzt.")
+        head=stream.read(1024)
+    for sig,title in [(b"PK\x03\x04","ZIP"),(b"MZ","MZ"),(b"\x7fELF","ELF"),(b"%PDF-","PDF"),(b"\x1f\x8b","GZip")]:
+        if head.startswith(sig):return title+"-Signatur · Inhalt ungeprüft"
+    line=head.splitlines()[0] if head else b""
+    if re.fullmatch(rb":[0-9A-Fa-f]{10,520}",line) and len(line)%2:
+        row=bytes.fromhex(line[1:].decode("ascii"))
+        if len(row)==row[0]+5 and sum(row)%256==0:return "Intel HEX · erste Zeile plausibel"
+    if re.fullmatch(rb"S[0-9][0-9A-Fa-f]{8,512}",line) and not len(line)%2:
+        row=bytes.fromhex(line[2:].decode("ascii"))
+        if len(row)==row[0]+1 and sum(row)%256==255:return "S-Record · erste Zeile plausibel"
+    return "Unbekannt · nur Byteanalyse"
+
+
+def bind(report,context):
+    if context:
+        ref=report["local_references"]["original"]
+        report["catalog_selection"]=dict(context)
+        report["type_label_match"]=None if not ref else ref["ECU"].strip().casefold()==context["type"].casefold()
+    return report
+
+
 def inspect(paths, manual, dbpath=None):
     if "original" not in paths or set(paths) - {"original", "comparison"}:
         raise ValueError("Zuerst Original wählen.")
@@ -85,11 +109,12 @@ def inspect(paths, manual, dbpath=None):
     for role, path in paths.items():
         if stamp(local(path).stat()) != stamps[role]:
             raise ValueError("Datei zwischenzeitlich geändert.")
+    hints={k:file_hint(p,stamps[k]) for k,p in paths.items()}
     same = None if len(files) == 1 else files["original"] == files["comparison"]
     from .binary_view import changes, lookup
     delta = changes(paths, files) if len(files)==2 else None
     refs = {key:lookup(dbpath,item,{k:v.strip() for k,v in manual.items()}) for key,item in files.items()}
-    return {"schema": "km.ecu.files/2", "byte_comparison":delta, "local_references":refs,
+    return {"schema": "km.ecu.files/2", "file_hints":hints, "byte_comparison":delta, "local_references":refs,
             "catalog_schema":1, "map_definition_verified":False, "ecu_checksum_verified":False, "checked_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "manual_unverified": {k: v.strip() or None for k, v in manual.items()},
             "measured": files, "size_and_sha256_match": same,
@@ -110,7 +135,7 @@ def new_file(path):
 
 
 def save(paths, manual, previous, target, archive, dbpath=None):
-    current = inspect(paths, manual, dbpath)
+    current = bind(inspect(paths, manual, dbpath),(previous or {}).get("catalog_selection"))
     if previous and previous.get("case"):
         current["case"]=previous["case"]
     if not previous or any(current[k] != previous[k] for k in current if k != "checked_utc"):
@@ -142,11 +167,15 @@ def save(paths, manual, previous, target, archive, dbpath=None):
 
 
 def describe(report):
-    result = []
+    result = ["IDENTIFIKATION    /    Lokale Prüfung"]
+    if report.get("catalog_selection"):
+        result.append("Typvergleich mit eigener Referenz   ·   "+{True:"Typtext gleich",False:"Typtext weicht ab",None:"kein Referenztreffer"}[report["type_label_match"]])
+    result.append("Fahrzeugkompatibilität offen   ·   SHA-256 prüft keine ECU-Prüfsumme oder CVN.\n")
     for role, title in (("original", "Original"), ("comparison", "Vergleich")):
         if role in report["measured"]:
             item = report["measured"][role]
             result.extend([f"{title}   ·   {item['bytes']:,} Bytes".replace(",", "."),
+                           "Dateityp  "+report["file_hints"][role],
                            "SHA-256   " + item["sha256"], ""])
     result.append({None: "Keine Vergleichsdatei", True: "Größe und SHA-256 stimmen überein",
                    False: "Dateien unterscheiden sich"}[report["size_and_sha256_match"]])
@@ -211,17 +240,21 @@ def add_entry(paths,manual,report,key,source,dbpath):
 class EcuFiles(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle("KM · ECU-Dateien")
+        self.context=None
+        self.setWindowTitle("KM · ECU-Arbeitsplatz")
         self.resize(960, 670)
         self.dbpath=Path(QStandardPaths.writableLocation(QStandardPaths.GenericDataLocation))/"KM"/"BMW-Toolkit"/"ecu-references-v1.sqlite3"
         self.paths, self.fields, self.buttons = {}, {}, {}
         self.task = self.report = None
         box = QVBoxLayout(self)
         box.setSpacing(8)
-        title = QLabel("ECU-DATEIEN    /    LOKALE PRÜFUNG")
+        title = QLabel("ECU-Arbeitsplatz    /    Lokal")
+        self.title=title
+        title.setTextFormat(Qt.PlainText)
         title.setStyleSheet("font-size:18px;font-weight:bold;")
         box.addWidget(title)
-        box.addWidget(QLabel("Nur autorisierte Dateien aus lokalen, nicht synchronisierten Ordnern verwenden."))
+        box.addWidget(QLabel("01   DATEIEN     /     Nur autorisierte lokale Dateien wählen. Keine Übertragung ans Fahrzeug."))
+        self.setStyleSheet("QDialog {background:#12151b;color:white} QLabel {color:#e5eaf2} QPushButton {padding:7px 10px} QPushButton#primary {background:#bd2238;color:white}")
         for role, name in (("original", "Original wählen"), ("comparison", "Vergleich wählen")):
             row = QHBoxLayout()
             box.addLayout(row)
@@ -235,7 +268,7 @@ class EcuFiles(QDialog):
             label.setWordWrap(True)
             row.addWidget(label, 1)
             self.fields[role] = label
-        box.addWidget(QLabel("Manuelle Angaben   ·   optional, ungeprüft und im Bericht sichtbar"))
+        box.addWidget(QLabel("02   IDENTIFIKATION     /     Eigene Angaben sind optional und erscheinen ungeprüft im Bericht."))
         row = QHBoxLayout()
         box.addLayout(row)
         self.manual = {}
@@ -275,6 +308,7 @@ class EcuFiles(QDialog):
         self.which.currentIndexChanged.connect(self.switch)
         row.addWidget(self.source,1)
         row.addWidget(self.add)
+        box.addWidget(QLabel("03   ERGEBNIS     /     Identifikation, Vergleich und Nachweise"))
         self.output = QPlainTextEdit()
         self.output.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
         self.output.setLineWrapMode(QPlainTextEdit.NoWrap)
@@ -290,6 +324,7 @@ class EcuFiles(QDialog):
                 ("export", "JSON exportieren", lambda: self.write(False)),
                 ("clear", "Leeren", self.clear)):
             btn = QPushButton(caption)
+            if key=="check":btn.setObjectName("primary")
             btn.clicked.connect(callback)
             self.buttons[key] = btn
             row.addWidget(btn)
@@ -298,6 +333,10 @@ class EcuFiles(QDialog):
         self.timer.setInterval(40)
         self.timer.timeout.connect(self.finish)
         self.clear()
+
+    def set_context(self,r):
+        self.context=dict(series=r.series,model=r.model,type=r.kind,part=r.part,brand=r.brand,variant=r.variant,source=r.source,verified=False)
+        self.title.setText(f"ECU-Arbeitsplatz    /    {r.series}   {r.model}    ·    {r.kind}    /    Katalog")
 
     def case_dialog(self):
         from .case_file import Case
@@ -352,8 +391,20 @@ class EcuFiles(QDialog):
         for key in ("copy", "export"):
             self.buttons[key].setEnabled(not self.task and bool(self.report))
 
+    def open_backup(self,folder):
+        self.clear()
+        try:
+            paths,expected=read_backup(folder)
+        except (OSError,ValueError,RecursionError):
+            self.output.setPlainText("Keine lesbare KM-Sicherung. Ordner mit report.json und original.bin auswählen.")
+            return
+        self.paths=paths
+        for role,path in paths.items():self.fields[role].setText(path.name)
+        self.rechecking=True
+        self.submit(reopen,expected,self.dbpath)
+
     def pick(self, key):
-        path = QFileDialog.getOpenFileName(self, "Lokale Datei wählen")[0]
+        path = QFileDialog.getOpenFileName(self, "Original wählen" if key=="original" else "Vergleichsdatei wählen")[0]
         if path:
             self.source.clear()
             self.paths[key] = Path(path)
@@ -388,8 +439,8 @@ class EcuFiles(QDialog):
             if isinstance(result,str):
                 self.output.setPlainText(result)
             elif isinstance(result, dict):
-                self.report = result
-                self.output.setPlainText(describe(result))
+                self.report = bind(result,self.context)
+                self.output.setPlainText(("Sicherung · Größe und SHA-256 stimmen mit dem Bericht überein. Keine Herkunftsbestätigung.\n" if getattr(self,"rechecking",False) else "")+describe(result))
             else:
                 self.output.setPlainText(describe(self.report) + "\nGespeichert · " + str(result))
         except Exception as exc:
@@ -398,6 +449,10 @@ class EcuFiles(QDialog):
                        else str(exc) if isinstance(exc, ValueError) else "Lokale Datei oder Zielordner nicht verfügbar.")
             self.output.setPlainText("Prüfung abgebrochen · " + message)
         finally:
+            if getattr(self,'rechecking',False) and not self.report:
+                self.paths.clear()
+                for field in self.fields.values():field.setText('—')
+            self.rechecking=False
             self.pool.shutdown(wait=False)
             self.task = None
             self.controls()
@@ -411,3 +466,31 @@ class EcuFiles(QDialog):
             super().closeEvent(event)
         else:
             event.ignore()
+
+
+def reopen(paths,manual,expected,dbpath):
+    current=inspect(paths,manual,dbpath)
+    if current["measured"]!=expected:
+        raise ValueError("Sicherung weicht von Größe oder SHA-256 im Bericht ab.")
+    return current
+
+
+def read_backup(folder):
+    def unique(items):
+        obj=dict(items)
+        if len(obj)!=len(items):raise ValueError("Doppelte Felder.")
+        return obj
+    path=local(folder/"report.json")
+    if not path.is_file():raise ValueError("report.json fehlt.")
+    with path.open("rb") as f:raw=f.read(1048577)
+    if len(raw)>1048576:raise ValueError("Bericht zu groß.")
+    data=json.loads(raw,object_pairs_hook=unique)
+    if not isinstance(data,dict) or data.get("schema")!="km.ecu.files/2":
+        raise ValueError("Kein KM-Dateibericht.")
+    expected=data.get("measured")
+    if not isinstance(expected,dict) or set(expected) not in ({"original"},{"original","comparison"}):
+        raise ValueError("Dateiliste ungültig.")
+    for row in expected.values():
+        if not isinstance(row,dict) or type(row.get("bytes")) is not int or not isinstance(row.get("sha256"),str):
+            raise ValueError("Prüfwerte fehlen.")
+    return {k:local(folder/(k+".bin")) for k in expected},expected
