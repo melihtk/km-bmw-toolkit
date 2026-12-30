@@ -99,11 +99,18 @@ class CatalogTests(unittest.TestCase):
             d.port.setCurrentIndex(1)
             d.rate.setCurrentIndex(1)
             d.confirm.click()
+            self.assertFalse(d.read.isEnabled())
+            with patch.object(dg,"snapshot",return_value="ELM327 v1.5"):
+                d.probe.click()
+            self.assertFalse(d.confirm.isChecked())
+            d.confirm.click()
             with patch.object(dg,"snapshot",return_value=dg.measurement(dict(identity="ELM327 v1.5",caps="410008000000",**{"0105":"410550"}))):
                 d.read.click()
             self.assertIsNotNone(d.report)
         with patch.object(dg,"ports",return_value=[]):d.refresh.click()
         self.assertIsNone(d.report)
+        self.assertIsNone(d.approved)
+        self.assertFalse(d.samples or d.history or d.read.isEnabled())
         self.assertFalse(d.save.isEnabled())
         self.assertNotIn("40 °C",d.view.toPlainText())
         d.close()

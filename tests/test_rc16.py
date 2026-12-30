@@ -73,6 +73,37 @@ class Desktop(unittest.TestCase):
             self.assertEqual(read.call_args.args[-1],ELM)
             self.assertFalse(w.approved or w.report or w.samples or w.read.isEnabled() or w.save.isEnabled())
 
+    def test_navigation(self):
+        from PySide6.QtCore import QTimer
+        from kmtoolkit.desktop import Manager
+        from kmtoolkit.home import Home
+        seen=[]
+        def inspect():
+            dialog=self.app.activeModalWidget()
+            try:
+                if isinstance(dialog,Workshop):
+                    seen.append("workshop")
+                    dialog.input.setPlainText("P0401")
+                    dialog.analyse.click()
+                    QTimer.singleShot(60,inspect)
+                    dialog.book.click()
+                elif isinstance(dialog,CaseBook):
+                    seen.append(("book",dialog.add.isEnabled(),dialog.pair.isEnabled()))
+                elif isinstance(dialog,Snapshots):
+                    seen.append(("restore",dialog.recover.isEnabled()))
+            finally:
+                if dialog:dialog.reject()
+        with patch.object(records,"read",return_value=dict(cases={})),patch.object(archive,"available",return_value=[]),patch.object(d,"snapshot") as hw:
+            h=Home(Manager())
+            self.addCleanup(h.close)
+            h.show()
+            QTimer.singleShot(60,inspect)
+            h.workshop.click()
+            QTimer.singleShot(60,inspect)
+            next(a for a in h.menu.actions() if "Daten sichern" in a.text()).trigger()
+            hw.assert_not_called()
+        self.assertEqual(seen,["workshop",("book",True,False),("restore",False)])
+
     def test_comparison(self):
         a,b=[r.from_doc(r.redacted(x)) for x in (fixture(),fixture(21,3))]
         rows=records.differences(a,b)

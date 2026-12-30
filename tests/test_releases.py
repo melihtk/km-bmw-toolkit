@@ -94,6 +94,11 @@ class ReleaseTests(unittest.TestCase):
                 with self.assertRaises(PermissionError):
                     p.write_bytes(b"fake")
                 return True
+            with patch.object(r,"signature_ok",return_value=True),patch("kmtoolkit.archive.backup_before_update",side_effect=OSError()),self.assertRaises(OSError):
+                r.launch(path,info)
+            start.assert_not_called()
+            self.assertFalse((base/"stable.version").exists())
+            self.assertFalse((base/"install.lock").exists())
             with patch.object(r,"signature_ok",side_effect=locked):
                 r.launch(path,info)
             start.assert_called_once()
