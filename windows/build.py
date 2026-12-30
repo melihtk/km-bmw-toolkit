@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import platform
 import zipfile
 
@@ -15,6 +16,20 @@ from kmtoolkit.releases import VERSION
 
 def run(*args):
     subprocess.run([str(a) for a in args],cwd=ROOT,check=True,timeout=420)
+
+
+def publish_directory(source, destination):
+    """Wait for transient Windows image locks, never replace an existing build."""
+    for attempt in range(9):
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError("Ziel bereits vorhanden. Vorhandenen Build erhalten.")
+        try:
+            source.rename(destination)
+            return
+        except PermissionError as exc:
+            if getattr(exc,"winerror",None) not in (5,32,33) or attempt==8:
+                raise
+            time.sleep(min(.25 * (2**attempt),3))
 
 
 def build():
@@ -74,7 +89,7 @@ def build():
         run(out/(prefix+"-Setup.exe"),"--smoke-test")
         shutil.copyfile(payload,out/(prefix+"-Portable.zip"))
         (out/"SHA256SUMS").write_text("".join(hashlib.sha256(f.read_bytes()).hexdigest()+"  "+f.name+"\n" for f in sorted(out.iterdir()) if f.is_file()))
-        out.rename(dest)
+        publish_directory(out,dest)
     print(dest)
 
 if __name__=="__main__":

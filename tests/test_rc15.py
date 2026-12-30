@@ -231,3 +231,20 @@ function Read-Reply([string]$q) {
             self.assertEqual(setup.digest(link),checksum)
             with self.assertRaises(ValueError):setup.verified_link(root,alt)
             self.assertTrue(link.exists())
+
+    def test_build_publish_preserves_previous(self):
+        from unittest.mock import Mock
+        from windows import build
+        source=Mock()
+        dest=Mock()
+        dest.exists.return_value=False
+        dest.is_symlink.return_value=False
+        locked=PermissionError("transient test lock")
+        locked.winerror=32
+        source.rename.side_effect=[locked,None]
+        with patch.object(build.time,"sleep") as pause:
+            build.publish_directory(source,dest)
+            pause.assert_called_once()
+        dest.exists.return_value=True
+        with self.assertRaises(FileExistsError):build.publish_directory(source,dest)
+        self.assertEqual(source.rename.call_count,2)
