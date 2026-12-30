@@ -1,6 +1,6 @@
 import unittest
 
-from kmtoolkit.car_info import decode, request, SENSORS
+from kmtoolkit.car_info import decode, request, SENSORS, snapshot, report_lines, requests
 
 
 class CarInfoTests(unittest.TestCase):
@@ -49,6 +49,33 @@ class CarInfoTests(unittest.TestCase):
     def test_unknown_pid_is_rejected(self):
         with self.assertRaises(ValueError):
             decode(0x99, "41 99 00")
+
+    def test_requests_are_fixed_and_well_formed(self):
+        reqs = requests()
+        self.assertEqual(len(reqs), len(SENSORS))
+        self.assertTrue(all(r.startswith("01") and len(r) == 4 for r in reqs))
+        self.assertIn("010C", reqs)
+
+    def test_snapshot_decodes_present_and_tolerates_bad(self):
+        report = snapshot({"0105": "41 05 5A", "010C": "41 0C 1A F8", "010D": "zzz"})
+        self.assertEqual(report["schema"], "km.carinfo.snapshot/1")
+        self.assertFalse(report["vehicle_identified"])
+        by_key = {s["key"]: s["value"] for s in report["sensors"]}
+        self.assertEqual(by_key["coolant"], 50.0)
+        self.assertEqual(by_key["rpm"], 1726.0)
+        self.assertIsNone(by_key["speed"])          # malformed reply -> not readable, not a crash
+        self.assertEqual(len(report["sensors"]), 3)  # only the three present PIDs
+
+    def test_snapshot_rejects_empty_or_nondict(self):
+        for bad in ({}, {"09FF": "41 05 5A"}, "41 05 5A", None):
+            with self.assertRaises(ValueError):
+                snapshot(bad)
+
+    def test_report_lines_format(self):
+        report = snapshot({"0105": "41 05 5A", "010D": "zzz"})
+        lines = report_lines(report)
+        self.assertIn("Kühlmittel · 50 °C · OBD-II 01 05", lines)
+        self.assertIn("Geschwindigkeit · nicht lesbar · OBD-II 01 0D", lines)
 
 
 if __name__ == "__main__":

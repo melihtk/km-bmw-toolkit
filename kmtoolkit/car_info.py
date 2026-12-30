@@ -70,3 +70,41 @@ def decode(pid, reply):
         raise ValueError("Answer")
     return dict(schema="km.carinfo.read/1", key=sensor.key, label=sensor.title,
                 unit=sensor.unit, value=sensor.value(data[2:]), vehicle_identified=False)
+
+
+def requests():
+    """The fixed set of ELM current-data requests KM Car Info reads, in display order."""
+    return [request(pid) for pid in SENSORS]
+
+
+def snapshot(replies, measured_utc=None):
+    """A read-only KM Car Info snapshot from a map of ELM replies, e.g.
+    {"010C": "41 0C 1A F8", "0105": "41 05 5A"}. A present but malformed reply
+    becomes value=None (not readable) so one bad sensor never voids the rest;
+    an empty or non-dict input is rejected. Never opens a port or writes."""
+    if not isinstance(replies, dict):
+        raise ValueError("Replies")
+    sensors = []
+    for pid, sensor in SENSORS.items():
+        cmd = request(pid)
+        if cmd not in replies:
+            continue
+        try:
+            value = decode(pid, replies[cmd])["value"]
+        except ValueError:
+            value = None
+        sensors.append(dict(pid=cmd, key=sensor.key, label=sensor.title,
+                            unit=sensor.unit, value=value))
+    if not sensors:
+        raise ValueError("Empty")
+    return dict(schema="km.carinfo.snapshot/1", measured_utc=measured_utc,
+                source="OBD-II Mode 01", vehicle_identified=False, sensors=sensors)
+
+
+def report_lines(report):
+    """One plain line per sensor for KM's read-only text view."""
+    out = []
+    for s in report["sensors"]:
+        reading = "nicht lesbar" if s["value"] is None else f'{s["value"]:g} {s["unit"]}'
+        out.append(f'{s["label"]} · {reading} · OBD-II 01 {s["pid"][2:]}')
+    return out
