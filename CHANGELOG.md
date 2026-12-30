@@ -1,3 +1,10 @@
+## 2.3.0-rc16 · Werkstatt und Referenzvergleich
+
+- Serielle Einzelabfrage erst nach bestätigter Adapterantwort, erneuter Prüfung und separater Bestätigung. Bei Wechsel und Zeitüberschreitung erneute Prüfung nötig.
+- Lokale Fahrzeugakte, A/B-Vergleich mit Kanal- und Einheitenprüfung, Berichte, Messverläufe und exportierbare Ergebnisse.
+- Sicherung des KM-Datenbestands, Rückweg und Wiederherstellungsprüfung. Temporäre CMS-Prüfung ohne Produktivschlüssel.
+- Keine neue Hardwarefreigabe. [Anleitung und offene Prüfungen](docs/RC16.md)
+
 ## 2.3.0-rc15 · Professional Workshop Edition
 
 - Native Qt-Werkstatt, geschützter Berichtimport, Messvergleich und PDF-/JSON-Auszüge.

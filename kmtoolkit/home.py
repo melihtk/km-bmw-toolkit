@@ -255,6 +255,7 @@ class Home(QStackedWidget):
                                ("Lokale ECU-Dateien",self.files),("KM-Sicherung öffnen",lambda:self.files("unbound")),
                                ("Steuergerätebericht laden",self.load),("Import verwerfen",self.forget),
                                ("Eigene Fahrzeugangabe löschen",self.drop_vehicle),
+                               ("Lokale Daten sichern und wiederherstellen",self.snapshots),
                                ("iDrive, SVT, TAL & Updates",self.advanced)]:
             self.menu.addAction(title,callback)
         tech=QWidget()
@@ -284,6 +285,22 @@ class Home(QStackedWidget):
             self.reading=False
             self.updates.setEnabled(True)
             self.method_label.setText(METHODS[self.method][0]+" · Nicht verbunden")
+
+    def snapshots(self):
+        if self.reading or blocked(self):
+            self.method_label.setText("Zuerst Diagnose und Dateiprüfung beenden.")
+            return
+        from .casebook import Snapshots
+        dlg=Snapshots(self,self.store.parent)
+        dlg.exec()
+        dlg.deleteLater()
+        try:
+            self.personal=user_catalog.read(self.store) if self.store.exists() else []
+            self.store_error=False
+        except (ValueError,OSError):
+            self.personal=[]
+            self.store_error=True
+        self.clear()
 
     def open_updates(self):
         dlg=Updates(self)

@@ -146,7 +146,7 @@ class Updates(QDialog):
         elif job.operation=="stage":
             self.path=job.result
             message="Paket geprüft · Start bestätigen"
-            self.notes.setPlainText("Manifest, Herausgebersignatur und SHA-256 geprüft. Nach dem Start das Toolkit schließen und dem Assistenten folgen.")
+            self.notes.setPlainText("Manifest, Herausgebersignatur und SHA-256 geprüft. Vor dem Start werden vorhandene KM-Profildaten lokal gesichert. Andere KM-Fenster schließen.")
         else:
             self.path=self.info=None
             message="Setup gestartet · Installation noch offen"

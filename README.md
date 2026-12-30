@@ -1,35 +1,40 @@
-![KM MOTOREN Fahrzeug-Toolkit RC15](docs/images/km.svg)
+![KM MOTOREN Fahrzeug-Toolkit RC16](docs/images/km.svg)
 
 # KM Fahrzeug-Toolkit · Professional Workshop Edition
 
-**2.3.0-rc15 · Windows x64 · Entwicklerfassung**
-[Prüfbericht und SHA-256](docs/RC15-Pruefbericht.md) · [Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc15) · [Handbuch DE/EN](docs/RC15.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc15.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
+**2.3.0-rc16 · Windows x64 · Entwicklerfassung**
+[Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc16) · [Handbuch DE/EN](docs/RC16.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc16.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
-![Werkstatt mit importierten synthetischen Fehlercodes, ohne Fahrzeugverbindung](docs/images/rc15-workshop.png)
+![Fahrzeugakte in der Qt-Oberfläche mit ausdrücklich gekennzeichneten Testeingaben](docs/images/rc16-casebook.png)
 
 ## Deutsch
 
-**[Geprüftes Windows-Testpaket laden](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52754967371/artifacts/18241234355)** · verfügbar bis 31.12.2026 um 14:01 Uhr MEZ. Im ZIP den Ordner **2.3.0-rc15** öffnen. [Prüflauf 52754967371](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52754967371) · 217 bestanden, 2 plattformspezifisch übersprungen. Nur erfolgreich geprüfte Builds werden für einen Tag bereitgestellt. Für den temporären Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
+**Neu in RC16** · Zuerst prüfst du den seriellen Adapter. Erst nach deiner zweiten Bestätigung liest KM am stehenden Fahrzeug. Messungen und Referenzauszüge lassen sich lokal einer Fahrzeugakte zuordnen. [Anleitung für die Werkstatt](docs/RC16.md#fahrzeugakte-und-vergleich)
 
-ZIP vollständig entpacken und Prüfsummen vergleichen. Für die Installation die Setup-EXE wählen. Die portable Ausgabe nach vollständigem Entpacken mit **KM-BMW-Toolkit.exe** starten. Kein Browser, Python, Terminal oder Abo im Betrieb. Zur Deinstallation dasselbe Setup erneut öffnen. [Setup, Rückweg und Prüfgrenzen](docs/RC15.md)
+Nur erfolgreich geprüfte Builds werden für einen Tag bereitgestellt. Für den temporären Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
+
+ZIP vollständig entpacken und Prüfsummen vergleichen. Für die Installation die Setup-EXE wählen. Die portable Ausgabe nach vollständigem Entpacken mit **KM-BMW-Toolkit.exe** starten. Kein Browser, Python, Terminal oder Abo im Betrieb. Zur Deinstallation dasselbe Setup erneut öffnen. [Setup, Rückweg und Prüfgrenzen](docs/RC16.md)
 
 | Ausgangspunkt | Verfügbar | Grenze |
 | --- | --- | --- |
 | Fahrzeug auswählen | 142 Marken, 2.377 Modelle, 4.642 Generationen, eigene Einträge | 16 ECU-Hinweise für 4 Marken. Auswahl und reale Identifikation sind getrennt |
 | Adapter auswählen | USB- und COM-Hinweise, ELM327 im bestätigten seriellen Modus, experimenteller BMW-ENET-Abgleich | Kein physischer Adapter oder Wagen abgenommen |
 | Werkstatt · Diagnose | Bis 15 maskengeprüfte Messgrößen, CAN-Fehler und Identifikation, lokale Prüfhinweise, Vergleich, PDF und JSON | Einzelabfragen ohne Schreibzugriff. Kein vollständiger Scan |
-| Bericht öffnen | VCDS, OP-COM, Carly-Codezeilen, EdiabasTest und KM-Formate | Importumfang und Treiberstatus in der [Adapter-Matrix](docs/RC15.md#adapter-und-testgrenzen) |
+| Fahrzeugakte | Lokaler A/B-Vergleich, Zeitdiagramm, PDF und JSON, Profildaten sichern und zurückspielen | Zuordnung und Referenzquelle selbst prüfen. Externe Berichte und Dateien separat sichern |
+| Bericht öffnen | VCDS, OP-COM, Carly-Codezeilen, EdiabasTest und KM-Formate | Importumfang und Treiberstatus in der [Adapter-Matrix](docs/RC16.md#adapter-und-testgrenzen) |
 | Dateien und iDrive | Lokale Sicherungen, Integritätsvergleich, Messberichte und Kompatibilitätsprüfung | Keine Freischaltung, Firmwareprogrammierung oder ID4-Umrüstung |
 
-![F22 im Modellkatalog ohne bestätigte Fahrzeugverbindung](docs/images/rc15-home.png)
+![Erster Schritt der Adapterprüfung ohne angeschlossenen seriellen Adapter](docs/images/rc16-reader.png)
 
 ## English
 
+RC16 requires an adapter-only probe before a vehicle read. Compare measurements and reference reports in a local case, export A/B results and back up your profile from Tools.
+
 Native Qt workshop for local reports, vehicle selection and limited read-only diagnostics. The Windows test artifact includes a per-user installer, portable ZIP and SHA-256 checksums. Download requires GitHub sign-in within the one-day retention period. Only passing package checks produce an artifact. Unsigned test builds only. Respect Windows security warnings. Running the packaged application does not require Python or a browser.
 
-Selecting a make never establishes compatibility. Confirm the adapter, transport and vehicle before reading. No road or hardware validation, remote file upload, ECU writes or stable automatic updates. [Instructions and limitations](docs/RC15.md#workshop) · [Vehicle data](docs/RC13.md) · [Licenses](LICENSE.md) · [Security](SECURITY.md)
+Selecting a make never establishes compatibility. Confirm the adapter, transport and vehicle before reading. No road or hardware validation, remote file upload, ECU writes or stable automatic updates. [Instructions and limitations](docs/RC16.md#workshop) · [Vehicle data](docs/RC13.md) · [Licenses](LICENSE.md) · [Security](SECURITY.md)
 
-![Qt-Setup der RC15-Quellfassung](docs/images/rc15-setup.png)
+![Setup der vorigen RC15-Quellfassung](docs/images/rc15-setup.png)
 
 Die Bilder zeigen echte Qt-Fenster unter Linux mit isolierten Testeingaben. RC14 bleibt [separat erhalten](https://github.com/melihtk/km-bmw-toolkit/tree/rc14). Die dortige HTML-Datei bleibt für die historische Regression im Repository und gehört nicht zur Windows-App.
 
@@ -40,7 +45,7 @@ Nur für Entwickler, die aus den Quellen bauen möchten. Developer setup only.
 Windows 10/11 x64 · CPython 3.12 x64 · PowerShell · Git. In einem frischen Ordner ausführen. Run in a fresh directory. If using GitHub’s source archive, open its extracted project directory and skip the first two commands.
 
 ```powershell
-git clone --branch rc15 --single-branch https://github.com/melihtk/km-bmw-toolkit.git
+git clone --branch rc16 --single-branch https://github.com/melihtk/km-bmw-toolkit.git
 cd km-bmw-toolkit
 py -3.12 -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
@@ -51,11 +56,11 @@ $py = ".\.venv\Scripts\python.exe"
 
 ### Tests
 
-Die erste Testgruppe prüft gezielt die Erweiterungen in RC15. The final command runs the complete regression suite.
+Die erste Testgruppe prüft gezielt die Erweiterungen in RC16. The final command runs the complete regression suite.
 
 ```powershell
 & $py -m kmtoolkit desktop --smoke-test
-& $py -m unittest discover -s tests -p "test_rc15.py" -v
+& $py -m unittest discover -s tests -p "test_rc16*.py" -v
 & $py -m unittest discover -s tests -v
 ```
 
@@ -71,7 +76,7 @@ Nur für Entwickler in einer separaten Windows-Testumgebung. PyInstaller ist ein
 & $py windows/verify_native.py
 ```
 
-Ausgabe unter `out/2.3.0-rc15/`. Die Paketprüfung nutzt ein isoliertes Testverzeichnis.
+Ausgabe unter `out/2.3.0-rc16/`. Die Paketprüfung nutzt ein isoliertes Testverzeichnis.
 
 ### Linux x64
 

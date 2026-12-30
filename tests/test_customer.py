@@ -55,6 +55,8 @@ class Tests(unittest.TestCase):
    w.port.setCurrentIndex(1)
    w.rate.setCurrentIndex(1)
    w.confirm.setChecked(True)
+   with patch.object(d,"snapshot",return_value="ELM327 v1.5"):w.probe.click()
+   w.confirm.setChecked(True)
    w.read.click()
    self.assertFalse(w.confirm.isChecked())
    self.assertIn("Keine eindeutige",w.view.toPlainText())

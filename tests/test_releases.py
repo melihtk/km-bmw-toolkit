@@ -79,7 +79,7 @@ class ReleaseTests(unittest.TestCase):
     def test_launch_guard(self):
         from unittest.mock import patch
         info=r.candidate(self.data)
-        with tempfile.TemporaryDirectory() as td, patch.dict(r.os.environ,LOCALAPPDATA=str(Path(td).resolve())), patch.object(r,"TRUSTED_SIGNERS",{"fixture"}), patch.object(r,"decode_signed",return_value=r.payload(info)), patch.object(r.subprocess,"Popen") as start:
+        with tempfile.TemporaryDirectory() as td, patch.dict(r.os.environ,LOCALAPPDATA=str(Path(td).resolve())), patch.object(r,"TRUSTED_SIGNERS",{"fixture"}), patch.object(r,"decode_signed",return_value=r.payload(info)), patch("kmtoolkit.archive.root",return_value=Path(td)/"test-profile"), patch.object(r.subprocess,"Popen") as start:
             base=Path(td).resolve()/"KM-Updates"
             path=base/"isolated"/info["name"]
             path.parent.mkdir(parents=True)

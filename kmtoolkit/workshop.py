@@ -9,14 +9,34 @@ from PySide6.QtWidgets import (QApplication,QDialog,QHBoxLayout,QVBoxLayout,QWid
 from .brand import label, icon
 from .reports import parse,table,redacted,from_doc,LIMIT
 from .vehicles import Vehicle
-from . import adapters
+from . import adapters, records
 from .connections import Connections
 from .diagnosis import Reader
 
 ERRORS=(ValueError,TypeError,KeyError,IndexError,AttributeError,RecursionError,OverflowError,OSError)
 
 
+def compare_pdf(data):
+    lines=["KM MOTOREN     /     MESSVERGLEICH",
+           "Fahrzeug und externe Referenz ungeprüft. Einheit und Prüfbedingungen abgleichen.",""]
+    for key in ("a","b"):
+        item=data[key]
+        stamp=item["report"]["at"] or "Messzeit unbekannt"
+        lines.append(key.upper()+"    "+item["source"]+"    /    "+stamp)
+    lines+=["","Kanal    |    A    |    B    |    B − A",""]
+    lines.extend("   |   ".join(row) for row in data["comparison"])
+    return render_pdf("\n".join(lines))
+
+
 def pdf(report):
+    return render_pdf("KM MOTOREN     /     WERKSTATTBERICHT\n\n"+report["origin"]+
+        "\n"+(report["at"] or "Messzeit unbekannt")+
+        "\nFahrzeug ungeprüft. Nur markierte Einzelwerte und standardisierte Codes.\n"
+        "Keine FIN, Gerätekennungen oder Freitexte. Keine Reparaturfreigabe.\n\n"+
+        "\n\n".join("   |   ".join(row) for row in table(report)))
+
+
+def render_pdf(text):
     """Render a plain text report to memory before an exclusive filesystem write."""
     buf=QBuffer()
     buf.open(QIODevice.WriteOnly)
@@ -25,11 +45,7 @@ def pdf(report):
     writer.setTitle("KM Werkstattbericht")
     writer.setResolution(120)
     doc=QTextDocument()
-    doc.setPlainText("KM MOTOREN     /     WERKSTATTBERICHT\n\n"+report["origin"]+
-        "\n"+(report["at"] or "Messzeit unbekannt")+
-        "\nFahrzeug ungeprüft. Nur markierte Einzelwerte und standardisierte Codes.\n"
-        "Keine FIN, Gerätekennungen oder Freitexte. Keine Reparaturfreigabe.\n\n"+
-        "\n\n".join("   |   ".join(row) for row in table(report)))
+    doc.setPlainText(text)
     doc.print_(writer)
     del writer
     buf.close()
@@ -70,6 +86,10 @@ class Plot(QWidget):
             painter.setPen(QColor('#cfd8e9'))
             for x,v in ((74,pts[0][0]),(self.width()-80,pts[-1][0])):
                 painter.drawText(x,self.height()-7,f"{v:g}")
+            painter.setPen(QPen(QColor("#303c4d"),1))
+            for n in range(1,4):
+                y=38+int(height*n/4)
+                painter.drawLine(76,y,self.width()-34,y)
             for j in range(1,len(pts[0])):
                 painter.setPen(QPen(QColor("#ff536d" if j==1 else "#66d1df"),2.5))
                 last=None
@@ -77,6 +97,7 @@ class Plot(QWidget):
                     point=QPointF(76+(pt[0]-pts[0][0])*width/(pts[-1][0]-pts[0][0]),
                                   38+height*(high-pt[j])/(high-low))
                     if last is not None:painter.drawLine(last,point)
+                    if len(pts)<=60:painter.drawEllipse(point,2.4,2.4)
                     last=point
         finally:
             painter.end()
@@ -94,17 +115,25 @@ class Workshop(QDialog):
         self.current=None
         self.history=[]
         self.device=None
+        self.car=records.vehicle(vehicle)
         self.context=(" · ".join(filter(None,[vehicle.brand,vehicle.model,vehicle.series])) if
                       isinstance(vehicle,Vehicle) else "Ohne Modellauswahl")
         root=QVBoxLayout(self)
         root.setContentsMargins(22,18,22,18)
         root.setSpacing(12)
         top=QHBoxLayout()
-        top.addWidget(label("KM   /   WERKSTATT     •     RC15","accent"))
+        top.addWidget(label("KM   /   WERKSTATT     •     RC16","accent"))
         top.addStretch()
         top.addWidget(label("●  Nicht verbunden    /    Einzelabfragen","muted"))
         root.addLayout(top)
-        root.addWidget(label("Diagnose & Messwerte","title"))
+        titlebar=QHBoxLayout()
+        titlebar.addWidget(label("Diagnose & Messwerte","title"))
+        titlebar.addStretch()
+        self.book=QPushButton("Fahrzeugakte")
+        self.book.setObjectName("main")
+        self.book.clicked.connect(self.open_cases)
+        titlebar.addWidget(self.book)
+        root.addLayout(titlebar)
         self.info=label(self.context+"    ·    Katalog / eigene Angabe    ·    Fahrzeug ungeprüft","muted",True)
         root.addWidget(self.info)
         split=QSplitter(Qt.Horizontal)
@@ -197,6 +226,18 @@ class Workshop(QDialog):
         self.format.setCurrentIndex(max(0,self.format.findData(key)))
         self.read.setVisible(key=="elm")
 
+    def open_cases(self):
+        from .casebook import CaseBook
+        dlg=CaseBook(self)
+        accepted=dlg.exec()
+        chosen=dlg.chosen
+        dlg.deleteLater()
+        if accepted and chosen:
+            self.reset()
+            self.display(chosen[0])
+            self.head.setText("Fahrzeugakte   /   gespeicherte Messung")
+            if len(chosen)>1:self.append(chosen[1])
+
     def wizard(self):
         d=Connections(self,self.device)
         ok=d.exec()
@@ -217,6 +258,7 @@ class Workshop(QDialog):
         dlg.service.setCurrentIndex(dlg.service.findData("extended"))
         accepted=dlg.exec()
         doc=dlg.report if accepted else None
+        samples=list(dlg.samples)
         dlg.deleteLater()
         if not doc:
             self.log.setText("Keine neue Messung übernommen. Anschluss geschlossen.")
@@ -228,9 +270,16 @@ class Workshop(QDialog):
             self.log.setText("Keine Modellzuordnung. Kennungen nur im Lesedialog separat speichern.")
             return
         self.display(from_doc(doc),True)
+        if len(samples)>1:
+            self.series=[from_doc(x) for x in samples]
+            self.history=[self.series[0]]
+            for item in self.series[1:]:self.append(item)
+            self.log.setText(f"{len(samples)} Einzelmessungen. Die Fahrzeugakte übernimmt diese Serie. Der Einzelexport enthält die letzte Messung.")
 
     def invalidate(self):
         self.current=None
+        self.direct=False
+        self.series=[]
         self.history=[]
         self.detail.clear()
         self.detail.hide()
@@ -238,7 +287,7 @@ class Workshop(QDialog):
         self.grid.setHorizontalHeaderLabels(["Code","Bereich","Wert","Hinweis"])
         self.plot.setData([],"")
         self.channel.hide()
-        self.head.setText("Noch kein Ergebnis")
+        self.head.setText("Bereit zur Prüfung")
         self.note.setText("Wähle einen Adapter für eine Einzelabfrage oder öffne einen vorhandenen Bericht.")
         self.log.setText("Nur lokale Verarbeitung. Keine automatische Übertragung oder Fehlerlöschung.")
         for b in (self.json,self.pdf,self.compare):b.setEnabled(False)
@@ -297,6 +346,7 @@ class Workshop(QDialog):
 
     def display(self,r,direct=False):
         self.current=r
+        self.direct=direct
         self.head.setText("OBD-II   /   Einzelabfrage abgeschlossen" if direct else r["origin"])
         self.note.setText((r["at"] or "Zeit unbekannt")+"   ·   "+("Port geschlossen" if direct else "Datei oder Texteingabe")+"   ·   keine Live-Verbindung")
         rows=list(table(r))
@@ -339,7 +389,7 @@ class Workshop(QDialog):
         k=tuple(self.channel.currentData())
         start=datetime.fromisoformat(self.history[0]["at"])
         pts=[((datetime.fromisoformat(r["at"])-start).total_seconds(),self.fields(r)[k]) for r in self.history]
-        self.plot.setData(pts,f"{k[1]} in {k[2]}   /   Sekunden seit {start.isoformat()}")
+        self.plot.setData(pts,f"{k[1]}  ·  {k[2]}     /     {len(pts)} Messungen     /     Bereich {min(x[1] for x in pts):g} bis {max(x[1] for x in pts):g}     /     Zeit in s")
         self.log.setText(f"{len(pts)} Messungen   ·   Änderung {pts[-1][1]-pts[0][1]:+.4g} {k[2]}   ·   Fahrzeuggleichheit ungeprüft. Export der ersten geöffneten Messung.")
 
     def save(self,kind):

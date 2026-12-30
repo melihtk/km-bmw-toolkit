@@ -47,10 +47,12 @@ class NewTests(unittest.TestCase):
             for mode,v in [("0906",b"ABCD"),("0902",b"X"*17)]:
                 w.service.setCurrentIndex(w.service.findData(mode))
                 w.confirm.click()
+                with patch.object(d,"snapshot",return_value="ELM327 v1.5"):w.probe.click()
+                w.confirm.click()
                 data=packet(mode,v)
                 with patch.object(d,"snapshot",return_value=info.report(data,mode,"ELM327 v1.5")) as fn:
                     w.read.click()
-                    fn.assert_called_once_with("COM98","38400",False,mode)
+                    fn.assert_called_once_with("COM98","38400",False,mode,False,"ELM327 v1.5")
                     self.assertEqual(w.save.isEnabled(),mode!="0902")
                     self.assertEqual(w.report is None,mode=="0902")
                 w.confirm.click()

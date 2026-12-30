@@ -1,7 +1,8 @@
 """Single explicit Windows ELM327 snapshot and independent local ECU inventory."""
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
-import json, os, re, subprocess, threading
+import json, os, re, subprocess, threading, time
+from .brand import label
 from . import adapters, readings
 from pathlib import Path
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QPushButton,QComboBox,
@@ -39,6 +40,8 @@ try {
   @{identity=$id}|ConvertTo-Json -Compress
   return
  }
+ $stage='changed'
+ if((($id -replace '^ATI\s+','').Trim()) -ine $env:KM_EXPECTED_ELM){throw 'Changed'}
  if($env:KM_SERVICE -in @('0904','0906','090A','0902','03')){
   $stage='info'
   $mode=$env:KM_SERVICE
@@ -170,6 +173,7 @@ class ReadFailure(ValueError):
 
 
 ERRORS={
+    "changed":"Kennung gewechselt oder Bestätigung abgelaufen. Adapter erneut prüfen.",
     "missing":"Die Unterstützungsmaske bestätigt diese Abfrage nicht.",
     "info":"Keine eindeutige CAN-Antwort. Protokoll, Unterstützung und Anzahl der Antworten prüfen.",
     "port":"COM-Port nicht verfügbar. Anschluss, Treiber und andere Diagnoseprogramme prüfen.",
@@ -180,12 +184,13 @@ ERRORS={
 }
 
 
-def snapshot(port,baud,adapter_only=False,service="01",can_required=False):
+def snapshot(port,baud,adapter_only=False,service="01",can_required=False,expected=None):
     from .obd_info import INFO,report
     if service not in ("01","03","extended",*INFO):raise ReadFailure("info")
     if not re.fullmatch(r"COM[1-9][0-9]{0,2}",port) or port not in ports() or baud not in ("38400","9600","115200"):
         raise ReadFailure("port")
-    data=json.loads(adapters.invoke(READ,dict(os.environ,KM_SERVICE=service,KM_OBD_PORT=port,KM_CAN_REQUIRED="1" if can_required else "0",
+    if not adapter_only and (not expected or identity({"identity":expected})!=expected):raise ReadFailure("changed")
+    data=json.loads(adapters.invoke(READ,dict(os.environ,KM_EXPECTED_ELM=expected or "",KM_SERVICE=service,KM_OBD_PORT=port,KM_CAN_REQUIRED="1" if can_required else "0",
                     KM_OBD_BAUD=baud,KM_ONLY_ADAPTER="1" if adapter_only else "0")))
     if not isinstance(data,dict):
         raise ValueError("Format")
@@ -193,6 +198,7 @@ def snapshot(port,baud,adapter_only=False,service="01",can_required=False):
         raise ReadFailure(data["failure"])
     if adapter_only:
         return identity(data)
+    if identity(data).upper()!=expected.upper():raise ReadFailure("changed")
     try:
         if service=="extended":return readings.expanded(data,identity(data))
         if service!="01":
@@ -246,12 +252,18 @@ class Reader(QDialog):
     def __init__(self,parent):
         super().__init__(parent)
         self.setWindowTitle("KM · Diagnose lesen")
-        self.resize(835,590)
+        self.resize(894,638)
+        self.approved=None
+        self.deadline=0
+        self.transport_log=[]
+        self.samples=[]
         self.busy=False
         box=QVBoxLayout(self)
+        self.stage=label("01    ANSCHLUSS BESTÄTIGEN","accent")
+        box.addWidget(self.stage)
         self.status=QLabel("Nicht verbunden")
         box.addWidget(self.status)
-        prompt=QLabel("ELM327 · einmalige OBD-II-Abfrage. Nur im Stand an bestätigtem Adapter. Keine automatische Portsuche, keine BMW-Steuergeräteerkennung.")
+        prompt=QLabel("ELM327 / vLinker mit seriellem ELM-Modus. Port und Baudrate aus Herstellerangaben wählen. Erst Adapter, dann Fahrzeug im Stand prüfen.")
         prompt.setWordWrap(True)
         box.addWidget(prompt)
         row=QHBoxLayout()
@@ -267,16 +279,22 @@ class Reader(QDialog):
         self.rate.addItems(["Baud wählen","38400","9600","115200"])
         self.read=QPushButton("Einmal lesen")
         for v in (self.port,self.refresh,self.rate,self.probe,self.read):row.addWidget(v)
+        self.binding=label("","muted",True)
+        box.addWidget(self.binding)
         self.protocol=QComboBox()
         self.protocol.addItems(["Aktive Adaptereinstellung · keine Protokolländerung","Nur bestätigtes CAN · ISO 15765-4"])
         self.protocol.currentIndexChanged.connect(self.reset)
         box.addWidget(self.protocol)
+        self.model=QComboBox()
+        self.model.addItems(["ELM327 · seriell, Modell manuell prüfen","vLinker USB · bestätigter ELM-Modus","vLinker Bluetooth · bestätigter COM-Modus"])
+        self.model.currentIndexChanged.connect(self.reset)
+        box.addWidget(self.model)
         self.service=QComboBox()
         for title,key in [("Messwerte   /   Kühlmittel, Drehzahl, Tempo","01"),("Kalibrierungskennung   /   CALID","0904"),("Prüfwert   /   CVN","0906"),("Steuergerätename   /   ECU","090A"),("Gespeicherte OBD-Fehler lesen   /   03","03"),("FIN lokal anzeigen   /   kein Export","0902"),("Erweitert   /   bis 15 bestätigte Messgrößen","extended")]:
             self.service.addItem(title,key)
-        self.service.currentIndexChanged.connect(self.reset)
+        self.service.currentIndexChanged.connect(self.switch_service)
         box.addWidget(self.service)
-        self.confirm=QCheckBox("Port und Adapter geprüft · Fahrzeug steht · Zündung an")
+        self.confirm=QCheckBox()
         box.addWidget(self.confirm)
         for v in (self.port,self.rate):
             v.currentIndexChanged.connect(self.reset)
@@ -307,7 +325,24 @@ class Reader(QDialog):
         self.done_btn=QPushButton("Schließen · Ergebnis übernehmen" if parent and parent.__class__.__name__=="Workshop" else "Schließen")
         self.done_btn.clicked.connect(self.accept)
         box.addWidget(self.done_btn)
+        self.audit=label("Bereit · kein Port geöffnet.","muted",True)
+        box.addWidget(self.audit)
+        self.validity=QTimer(self)
+        self.validity.timeout.connect(self.expire)
+        self.validity.start(1000)
         self.reset()
+
+    def expire(self):
+        if not self.busy and self.approved and time.monotonic()>=self.deadline:
+            self.approved=None
+            self.confirm.setChecked(False)
+            self.enable()
+            self.binding.setText("Bestätigung abgelaufen. Die letzte Einzelmessung bleibt als historisches Ergebnis sichtbar.")
+            self.clear_samples()
+
+    def switch_service(self,*_):
+        self.reset(keep=True)
+
     def chart(self,*_):
         if self.scope.currentIndex()<0 or len(self.history)<2:return
         p=self.scope.currentData()
@@ -317,6 +352,7 @@ class Reader(QDialog):
 
     def clear_samples(self):
         self.history.clear()
+        self.samples.clear()
         self.scope.clear()
         self.scope.hide()
         self.plot.setData([],"")
@@ -326,6 +362,7 @@ class Reader(QDialog):
         row={r["pid"]:r for r in data["sensors"] if r["supported"]}
         if self.history and (t<=self.history[-1][0] or row.keys()!=self.history[-1][1].keys()):
             self.clear_samples()
+        self.samples=(self.samples+[data])[-100:]
         self.history.append((t,row))
         self.history=self.history[-100:]
         if len(self.history)<2:return
@@ -336,8 +373,14 @@ class Reader(QDialog):
 
     def enable(self):
         ready=not self.busy and self.port.currentIndex()>0 and self.rate.currentIndex()>0 and self.confirm.isChecked()
-        self.read.setEnabled(ready)
-        self.probe.setEnabled(ready)
+        verified=bool(self.approved and time.monotonic()<self.deadline)
+        self.confirm.setText("Fahrzeug steht · Zündung an · Einzelabfrage mit Fachpersonal bestätigt" if verified
+                             else "ELM-Modus, COM-Port und Baudrate am Adapter überprüft")
+        self.read.setEnabled(ready and verified)
+        self.probe.setEnabled(ready and not verified)
+        self.stage.setText("02    OBD-II LESEN" if verified else "01    ADAPTER PRÜFEN")
+        self.binding.setText((self.approved+"   /   "+self.port.currentText()+"   /   "+self.rate.currentText()+" Baud   ·   Port geschlossen. Kennung wird erneut verglichen.") if verified else
+                             "Nur ATI prüft die Adapterkennung. Kein OBD-Befehl vor erfolgreicher Bestätigung.")
     def refresh_ports(self):
         if self.busy:return
         self.port.clear()
@@ -360,8 +403,10 @@ class Reader(QDialog):
             self.view.appendPlainText("Datei existiert. Neuen Namen wählen.")
         except OSError:
             self.view.appendPlainText("Speichern fehlgeschlagen. Datei prüfen.")
-    def reset(self):
-        if not self.busy:self.clear_samples()
+    def reset(self,*_,keep=False):
+        if not self.busy:
+            if not keep:self.approved=None
+            self.clear_samples()
         self.report=None
         self.save.setEnabled(False)
         self.confirm.setChecked(False)
@@ -378,12 +423,15 @@ class Reader(QDialog):
         except (OSError,ValueError,KeyError,TypeError,RecursionError):
             self.view.setPlainText("Bericht ungültig oder unvollständig. Keine Zuordnung.")
     def run(self,adapter_only=False):
-        if self.busy or not self.read.isEnabled():return
+        if self.busy:return
+        self.expire()
+        if not (self.probe if adapter_only else self.read).isEnabled():return
+        if not adapter_only and not self.approved:return
         self.busy=True
         self.stop.clear()
         self.cancel.show()
         self.reset()
-        controls=(self.port,self.rate,self.refresh,self.file,self.confirm,self.service,self.protocol,self.done_btn)
+        controls=(self.port,self.rate,self.refresh,self.file,self.confirm,self.service,self.protocol,self.model,self.done_btn)
         for control in controls:control.setEnabled(False)
         self.view.clear()
         self.plot.hide()
@@ -391,11 +439,11 @@ class Reader(QDialog):
         self.status.setText("Adapter prüfen …" if adapter_only else "Adapter und OBD-II prüfen · bis 19 Sekunden")
         loop=QEventLoop()
         timer=QTimer()
+        success=False
         try:
             with ThreadPoolExecutor(max_workers=1) as pool:
                 service=self.service.currentData()
-                args=() if adapter_only or service=="01" else (service,)
-                if self.protocol.currentIndex()==1 and not adapter_only:args=(service,True)
+                args=() if adapter_only else (service,self.protocol.currentIndex()==1,self.approved)
                 task=pool.submit(adapters.cancellable,self.stop,snapshot,self.port.currentText(),self.rate.currentText(),adapter_only,*args)
                 timer.timeout.connect(lambda:loop.quit() if task.done() else None)
                 timer.start(30)
@@ -403,6 +451,8 @@ class Reader(QDialog):
                 result=task.result()
                 if self.stop.is_set():raise adapters.Cancelled()
             if adapter_only:
+                self.approved=identity({"identity":result})
+                self.deadline=time.monotonic()+120
                 self.view.setPlainText("Adapterantwort · "+result+"\nFahrzeug nicht abgefragt. Kennung ist kein Echtheitsnachweis. Port geschlossen.")
             elif service not in ("01","extended"):
                 self.view.setPlainText(result["label"]+"   /   "+result["measured_utc"]+
@@ -418,6 +468,7 @@ class Reader(QDialog):
                 self.sample(result)
                 self.report=result
                 self.save.setEnabled(True)
+            success=True
         except adapters.Cancelled:
             self.view.setPlainText("Abgebrochen · Port geschlossen. Für eine neue Abfrage erneut bestätigen.")
         except ReadFailure as e:
@@ -429,6 +480,12 @@ class Reader(QDialog):
         finally:
             timer.stop()
             self.cancel.hide()
+            if not success:self.approved=None
+            self.transport_log.append((datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                                       "ATI" if adapter_only else self.service.currentData(),
+                                       "Antwort" if success else "Verworfen"))
+            self.transport_log=self.transport_log[-30:]
+            self.audit.setText("   ·   ".join(self.transport_log[-1]))
             if self.report is None:self.clear_samples()
             self.busy=False
             for control in controls:control.setEnabled(True)

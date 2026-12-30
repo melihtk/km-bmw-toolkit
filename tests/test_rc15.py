@@ -138,6 +138,9 @@ class Tests(unittest.TestCase):
         w.rate.setCurrentIndex(1)
         w.service.setCurrentIndex(w.service.findData("extended"))
         def read():
+            if not w.approved:
+                w.confirm.setChecked(True)
+                with patch.object(d,"snapshot",return_value=ELM):w.probe.click()
             w.confirm.setChecked(True)
             w.read.click()
         for error in (OSError("cable"),subprocess.TimeoutExpired("test",1),d.ReadFailure("port")):
@@ -148,6 +151,8 @@ class Tests(unittest.TestCase):
         def delayed(*_):
             time.sleep(.15)
             return m.expanded(PACKET,ELM)
+        w.confirm.setChecked(True)
+        with patch.object(d,"snapshot",return_value=ELM):w.probe.click()
         with patch.object(d,"snapshot",side_effect=delayed):
             QTimer.singleShot(20,w.cancel.click)
             read()
@@ -158,7 +163,7 @@ class Tests(unittest.TestCase):
     def test_can_only(self):
         with patch.object(d,"ports",return_value=["COM99"]),patch.object(adapters,"invoke",
                 return_value=json.dumps(dict(PACKET,identity=ELM)).encode()) as run:
-            self.assertEqual(d.snapshot("COM99","38400",False,"extended",True)["schema"],"km.obd.snapshot/2")
+            self.assertEqual(d.snapshot("COM99","38400",False,"extended",True,ELM)["schema"],"km.obd.snapshot/2")
             self.assertEqual(run.call_args.args[1]["KM_CAN_REQUIRED"],"1")
             with self.assertRaises(d.ReadFailure):d.snapshot("COM99","38400",False,"04")
             run.assert_called_once()

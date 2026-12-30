@@ -5,7 +5,7 @@ import re
 import urllib.request
 from pathlib import Path
 
-VERSION = "2.3.0-rc15"
+VERSION = "2.3.0-rc16"
 REPO = "melihtk/km-bmw-toolkit"
 ROOT = "https://github.com/" + REPO + "/releases"
 API = "https://api.github.com/repos/" + REPO + "/releases/latest"
@@ -245,11 +245,31 @@ def launch(path,info):
                 check_manifest(info,path.parent/"signed.p7m")
                 if not verify(path,info) or not signature_ok(path):
                     raise ValueError("Signatur oder Prüfsumme ungültig")
-                remember(base,info["version"])
-                subprocess.Popen([str(path)],cwd=path.parent)
+                # Back up before advancing the local floor. A failed launch
+                # must never leave the old application behind a newer floor.
+                from .archive import backup_before_update
+                check_floor(base,info["version"])
+                backup_before_update()
+                launch_with_floor(base,path,info["version"])
             finally:
                 k.CloseHandle(handle)
         finally:
             mutex.close()
     finally:
         lock.unlink()
+
+
+def launch_with_floor(base,path,version):
+    """Called under install.lock, after verifying the file under a Windows read lock."""
+    floor=base/"stable.version"
+    if floor.is_symlink():raise ValueError("Versionsdatei prüfen.")
+    previous=floor.read_bytes() if floor.exists() and floor.stat().st_size<=32 else None
+    if floor.exists() and previous is None:raise ValueError("Versionsdatei ungültig.")
+    remember(base,version)
+    try:subprocess.Popen([str(path)],cwd=path.parent)
+    except OSError:
+        if previous is None:floor.unlink()
+        else:
+            from .archive import write
+            write(floor,previous)
+        raise

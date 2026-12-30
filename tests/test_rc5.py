@@ -58,8 +58,16 @@ class TestRC5(unittest.TestCase):
         self.assertIn("Fahrzeug nicht abgefragt",w.view.toPlainText())
         self.assertLess(d.READ.index("KM_ONLY_ADAPTER"),d.READ.index("Read-Reply '0100'"))
 
+    def verify_adapter(self,w):
+        w.confirm.setChecked(True)
+        with patch.object(d,'snapshot',return_value='ELM327 v1.5'):
+            w.probe.click()
+        w.confirm.setChecked(True)
+        self.assertTrue(w.read.isEnabled())
+
     def test_export_and_failure(self):
         w=self.dialog()
+        self.verify_adapter(w)
         with patch.object(d,"snapshot",return_value=d.measurement(SAMPLE)):
             w.read.click()
         self.assertTrue(w.save.isEnabled())
@@ -75,6 +83,7 @@ class TestRC5(unittest.TestCase):
                 w.save.click()
                 self.assertEqual(path.read_text(),"old")
         for stage in d.ERRORS:
+            if not w.approved:self.verify_adapter(w)
             with patch.object(d,'snapshot',side_effect=d.ReadFailure(stage)):
                 w.confirm.setChecked(True)
                 w.read.click()
@@ -91,6 +100,7 @@ class TestRC5(unittest.TestCase):
 
     def test_timeout(self):
         w=self.dialog()
+        self.verify_adapter(w)
         with patch.object(d,'snapshot',side_effect=d.subprocess.TimeoutExpired('test',19)):
             w.read.click()
         self.assertIn("Zeitüberschreitung",w.view.toPlainText())

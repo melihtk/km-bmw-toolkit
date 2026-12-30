@@ -9,7 +9,7 @@ from .brand import STYLE,label
 
 METHODS={
     "file":("Offline · ECU-Datei","Eine eigene Originaldatei oder eine autorisierte Kopie lokal prüfen. Dafür brauchst du keinen Adapter."),
-    "elm":("ELM327 / vLinker · serieller COM-Port","Nur bei bestätigtem ELM-Modus, bekanntem COM-Port und korrekter Baudrate. Zuerst Adapter prüfen. Keine universelle vLinker-Freigabe."),
+    "elm":("ELM327 / vLinker · serieller COM-Port","Schritt 1   ·   USB-Hinweis und Herstellerangaben abgleichen. Schritt 2   ·   COM und Baudrate bestätigen. Erst ATI, dann Einzelabfrage. BLE ohne COM ist nicht geeignet."),
     "carly":("Carly · Bericht","Kein direkter Carly-Treiber. Aus dem eigenen Carly-Bericht standardisierte P-, B-, C- oder U-Codes einzeln übernehmen. Interne Hexcodes bleiben offen."),
     "opcom":("Opel OP-COM · Bericht","Im Originalprogramm Fehler als Text speichern. Im Bericht OP-COM wählen. Kein direkter Zugriff auf die OP-COM-Hardware."),
     "vag":("VW / Audi · VCDS-Bericht","Auto-Scan als Text einlesen. Nur erkannte Adressblöcke und standardisierte Codezeilen werden ausgewertet."),
@@ -111,7 +111,7 @@ class Connections(QDialog):
         self.report.setVisible(reports)
         self.check.setVisible(not local and not reports)
         self.go.setVisible(local or k=="elm")
-        self.go.setText("Original öffnen" if local else "OBD-Abfrage wählen")
+        self.go.setText("Original öffnen" if local else "Adapter prüfen →")
         self.result.setPlainText("Nur Berichtimport. Kein Port wird geöffnet." if reports else "Nur lokale Dateien. Keine Cloud-Verarbeitung." if local else
             "Noch nicht geprüft. „PC prüfen“ liest lokale Einträge, ohne einen Port zu öffnen oder das Netzwerk abzusuchen.")
 
