@@ -96,8 +96,7 @@ class EcuTest(unittest.TestCase):
                 if d.task is None:return
                 QTest.qWait(15)
             self.fail("UI timeout")
-        def interact():
-            d=app.activeModalWidget()
+        def interact(d):
             try:
                 self.assertIsInstance(d,e.EcuFiles)
                 with patch.object(QFileDialog,"getOpenFileName",side_effect=[(str(self.a),""),(str(self.b),"")]):
@@ -121,8 +120,20 @@ class EcuTest(unittest.TestCase):
                 d.buttons["clear"].click()
                 self.assertFalse(d.paths)
             except Exception as ex:errors.append(ex)
-            finally:d.reject()
-        QTimer.singleShot(30,interact)
-        win.ecu_files.click()
+            finally:
+                if d.task is not None:
+                    d.pool.shutdown(wait=True)
+                    d.finish()
+                d.reject()
+        # Cold Windows construction can dispatch timers before a modal exists.
+        original=e.EcuFiles.exec
+        seen=[]
+        def execute(d):
+            seen.append(True)
+            QTimer.singleShot(50,lambda:interact(d))
+            return original(d)
+        with patch.object(e.EcuFiles,"exec",execute):
+            win.ecu_files.click()
+        self.assertEqual(seen,[True])
         if errors:raise errors[0]
         win.close()
