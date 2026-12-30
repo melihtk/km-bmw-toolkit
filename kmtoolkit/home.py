@@ -86,7 +86,7 @@ class Home(QStackedWidget):
         self.method_label=label("Offline · ECU-Datei","caption",True)
         self.apps_btn=QPushButton("iDrive-Apps")
         self.apps_btn.clicked.connect(self.show_apps)
-        self.workshop=QPushButton("KM-Diagnose")
+        self.workshop=QPushButton("Werkstatt · Diagnose")
         self.workshop.setObjectName("main")
         self.workshop.clicked.connect(self.open_workshop)
         strip.addWidget(self.workshop)
@@ -276,10 +276,14 @@ class Home(QStackedWidget):
         from .workshop import launch
         if self.reading:
             self.method_label.setText("Zuerst die OBD-Abfrage abschließen.")
-        elif launch(self.chosen):
-            self.method_label.setText("Dashboard extern geöffnet · Adapter nur in einem Fenster nutzen.")
-        else:
-            self.method_label.setText("Dashboard nicht verfügbar. Originalpaket und Standardbrowser prüfen.")
+            return
+        self.reading=True
+        self.updates.setEnabled(False)
+        try:launch(self,self.chosen,self.method)
+        finally:
+            self.reading=False
+            self.updates.setEnabled(True)
+            self.method_label.setText(METHODS[self.method][0]+" · Nicht verbunden")
 
     def open_updates(self):
         dlg=Updates(self)

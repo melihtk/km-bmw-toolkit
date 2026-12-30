@@ -20,10 +20,10 @@ class Workshop(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def test_artifact(self):
-        raw = workshop.path().read_bytes()
-        self.assertEqual(hashlib.sha256(raw).hexdigest(), workshop.DASHBOARD_HASH)
+        raw = (Path(__file__).resolve().parents[1] / "KM-Diagnose.html").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), "626ee032dc17fb2f67fb2bcfef57fcc335131c5d826ba917d1c3ad3913162bef")
         text = raw.decode("utf-8")
-        self.assertIn(VERSION, text)
+        self.assertIn("2.3.0-rc14", text)
         self.assertIn("connect-src 'none'", text)
         self.assertNotIn("<script src", text)
         self.assertIn("Copyright (c) 2026 lifeofcapo", text)
@@ -33,29 +33,17 @@ class Workshop(unittest.TestCase):
         self.assertEqual(supplied, {(m.brand, m.model, m.series, m.since, m.until) for m in vehicles.MODELS})
 
     def test_open_via_home(self):
-        h = Home(Manager())
+        h=Home(Manager())
         self.addCleanup(h.close)
         h.show()
         self.app.processEvents()
-        with patch.object(workshop.QDesktopServices, "openUrl", return_value=True) as start:
+        with patch.object(workshop, "launch") as start:
+            h.workshop.click()
+            start.assert_called_once_with(h,h.chosen,h.method)
+            h.reading=True
             h.workshop.click()
             start.assert_called_once()
-            opened = start.call_args.args[0]
-            self.assertTrue(opened.isLocalFile())
-            self.assertEqual(Path(opened.toLocalFile()), workshop.path())
-            self.assertIn("extern", h.method_label.text())
-            h.reading = True
-            h.workshop.click()
-            start.assert_called_once()
-            self.assertIn("abschließen", h.method_label.text())
-
-    def test_public_index_only(self):
-        item = next(v for v in vehicles.MODELS if v.model == "Scirocco")
-        with patch.object(workshop.QDesktopServices, "openUrl", return_value=True) as start:
-            self.assertTrue(workshop.launch(item))
-            self.assertEqual(start.call_args.args[0].fragment(), "km-" + str(vehicles.MODELS.index(item)))
-            self.assertTrue(workshop.launch(vehicles.manual("Make", "Private")))
-            self.assertFalse(start.call_args.args[0].hasFragment())
+            self.assertIn("abschließen",h.method_label.text())
 
     def test_adapter_routes(self):
         from kmtoolkit.connections import Connections
@@ -75,20 +63,6 @@ class Workshop(unittest.TestCase):
             self.assertTrue(dlg.go.isHidden())
             self.assertFalse(dlg.bmw.isHidden())
 
-    def test_wrong_digest(self):
-        with patch.object(workshop, "DASHBOARD_HASH", "0"*64), patch.object(workshop.QDesktopServices, "openUrl") as start:
-            self.assertFalse(workshop.launch())
-            start.assert_not_called()
-
-    def test_missing_file(self):
-        with patch.object(workshop, "path", return_value=workshop.path().with_suffix(".absent")):
-            self.assertFalse(workshop.launch())
-
-    def test_no_browser(self):
-        with patch.object(workshop.QDesktopServices, "openUrl", return_value=False) as start:
-            self.assertFalse(workshop.launch())
-            start.assert_called_once()
-
     def test_review_boundaries(self):
         for fw in ("NBTevo_E15501A", "NBTevo_E17235A", "nbtevo_e16382a"):
             for fam in ("NBT", "EVO56", "ENTRY", "CIC"):
@@ -102,4 +76,4 @@ class Workshop(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Requires Node.js 20+")
     def test_dashboard_node(self):
         test = Path(__file__).with_name("dashboard_rc14.js")
-        subprocess.run(["node", str(test), str(workshop.path())], check=True, timeout=25)
+        subprocess.run(["node", str(test), str((Path(__file__).resolve().parents[1] / "KM-Diagnose.html"))], check=True, timeout=25)

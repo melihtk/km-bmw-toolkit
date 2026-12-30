@@ -1,5 +1,8 @@
 """Windows-local discovery. No traffic, device opens, DLL loads or target guesses."""
-import os
+import os,subprocess
+from concurrent.futures import ThreadPoolExecutor
+from PySide6.QtCore import QTimer
+from . import adapters
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QComboBox,
     QPushButton,QPlainTextEdit)
 from .brand import STYLE,label
@@ -8,7 +11,7 @@ METHODS={
     "file":("Offline · ECU-Datei","Eine eigene Originaldatei oder eine autorisierte Kopie lokal prüfen. Dafür brauchst du keinen Adapter."),
     "elm":("ELM327 / vLinker · serieller COM-Port","Nur bei bestätigtem ELM-Modus, bekanntem COM-Port und korrekter Baudrate. Zuerst Adapter prüfen. Keine universelle vLinker-Freigabe."),
     "carly":("Carly · Bericht","Kein direkter Carly-Treiber. Aus dem eigenen Carly-Bericht standardisierte P-, B-, C- oder U-Codes einzeln übernehmen. Interne Hexcodes bleiben offen."),
-    "opcom":("Opel OP-COM · Bericht","Im Originalprogramm Fehler als Text speichern. Im Dashboard OP-COM wählen. Kein direkter Zugriff auf die OP-COM-Hardware."),
+    "opcom":("Opel OP-COM · Bericht","Im Originalprogramm Fehler als Text speichern. Im Bericht OP-COM wählen. Kein direkter Zugriff auf die OP-COM-Hardware."),
     "vag":("VW / Audi · VCDS-Bericht","Auto-Scan als Text einlesen. Nur erkannte Adressblöcke und standardisierte Codezeilen werden ausgewertet."),
     "ble":("vLinker · BLE oder WLAN ohne COM-Port","Kein direkter BLE- oder WLAN-Transport. Berichte lokal auswerten. Nur bei dokumentiertem virtuellem COM-Port mit ELM-Modus den seriellen Weg verwenden."),
     "enet":("BMW ENET","Eine Ethernet-Schnittstelle am PC belegt weder ein ENET-Kabel noch ein Fahrzeug. Direkter FIN-Abgleich an einer bekannten Gateway-IP. Keine ECU-Sitzung."),
@@ -51,20 +54,22 @@ def inspect_local(key):
 class Connections(QDialog):
     def __init__(self,parent,key):
         super().__init__(parent)
-        self.setWindowTitle("KM   /   Verbindungsweg")
+        self.setWindowTitle("KM   /   Verbindungsassistent")
         self.setStyleSheet(STYLE)
-        self.resize(680,452)
+        self.resize(736,530)
         v=QVBoxLayout(self)
         v.setContentsMargins(26,24,26,22)
         v.setSpacing(14)
         v.addWidget(label("VERBINDUNG    /    NICHT VERBUNDEN","accent"))
-        v.addWidget(label("Wie möchtest du arbeiten?","title",True))
+        v.addWidget(label("Adapter & Schnittstelle","title",True))
         self.choice=QComboBox()
-        for k,(name,_) in METHODS.items():self.choice.addItem(name,k)
+        for k,profile in adapters.PROFILES.items():self.choice.addItem(profile.group+"   /   "+METHODS[k][0],k)
         self.choice.setCurrentIndex(self.choice.findData(key))
         v.addWidget(self.choice)
         self.help=label("","muted",True)
         v.addWidget(self.help)
+        self.summary=label("Lokale USB-Erkennung unter Windows · keine Portöffnung.","muted",True)
+        v.addWidget(self.summary)
         self.result=QPlainTextEdit()
         self.result.setReadOnly(True)
         v.addWidget(self.result,1)
@@ -76,7 +81,7 @@ class Connections(QDialog):
         self.bmw=QPushButton()
         self.bmw.clicked.connect(self.identify)
         row.addWidget(self.bmw)
-        self.report=QPushButton("KM-Diagnose öffnen")
+        self.report=QPushButton("Bericht auswerten")
         self.report.clicked.connect(self.accept)
         row.addWidget(self.report)
         row.addStretch()
@@ -87,8 +92,14 @@ class Connections(QDialog):
         self.go.setObjectName("main")
         self.go.clicked.connect(self.accept)
         row.addWidget(self.go)
+        self.pool=ThreadPoolExecutor(max_workers=1)
+        self.usb=None
+        self.ticker=QTimer(self)
+        self.ticker.timeout.connect(self.finish_usb)
+        self.finished.connect(self.stop_usb)
         self.choice.currentIndexChanged.connect(self.changed)
         self.changed()
+        if os.name=="nt":self.discover()
 
     def changed(self):
         k=self.choice.currentData()
@@ -104,7 +115,30 @@ class Connections(QDialog):
         self.result.setPlainText("Nur Berichtimport. Kein Port wird geöffnet." if reports else "Nur lokale Dateien. Keine Cloud-Verarbeitung." if local else
             "Noch nicht geprüft. „PC prüfen“ liest lokale Einträge, ohne einen Port zu öffnen oder das Netzwerk abzusuchen.")
 
+    def discover(self):
+        if self.usb is not None:return
+        self.summary.setText("Lokale USB-Kennungen lesen …")
+        self.usb=self.pool.submit(adapters.devices)
+        self.ticker.start(80)
+
+    def finish_usb(self):
+        if not self.usb or not self.usb.done():return
+        self.ticker.stop()
+        try:
+            from .diagnosis import ports
+            rows=adapters.describe(ports(),self.usb.result())
+            self.summary.setText(("   /   ".join(rows[:5]) if rows else "Keine COM-Einträge sichtbar.")+
+                                 "   ·   Gerätekennung allein bestätigt kein Diagnoseprotokoll.")
+        except (OSError,ValueError,KeyError,subprocess.SubprocessError):
+            self.summary.setText("USB-Kennung nicht lesbar. Windows-Geräteüberblick prüfen. Keine Hardware bestätigt.")
+        self.usb=None
+
+    def stop_usb(self,*_):
+        self.ticker.stop()
+        self.pool.shutdown(wait=False,cancel_futures=True)
+
     def detect(self):
+        if os.name=="nt" and self.choice.currentData() in ("elm","kcan"):self.discover()
         try:self.result.setPlainText(inspect_local(self.choice.currentData()))
         except (OSError,ValueError,ImportError,RuntimeError):
             self.result.setPlainText("Windows-Einträge nicht lesbar. Keine Verbindung hergestellt.")

@@ -1,7 +1,8 @@
 """Single explicit Windows ELM327 snapshot and independent local ECU inventory."""
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
-import json, os, re, subprocess
+import json, os, re, subprocess, threading
+from . import adapters, readings
 from pathlib import Path
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QPushButton,QComboBox,
     QCheckBox,QPlainTextEdit,QFileDialog,QHBoxLayout,QApplication)
@@ -65,7 +66,34 @@ try {
  $data=($caps -replace '^0100\s+','' -replace ' ','')
  if($data -notmatch '^4100[0-9A-F]{8}$'){throw 'Response'}
  $bits=[Convert]::ToUInt32($data.Substring(4),16)
+ if($env:KM_CAN_REQUIRED -eq '1'){
+  $stage='info'
+  $proto=Read-Reply 'ATDPN'
+  if($proto -notmatch '^(ATDPN\s+)?A?[6789]$'){throw 'CAN'}
+ }
  $stage='values'
+ if($env:KM_SERVICE -eq 'extended'){
+  $result=@{'0100'=$caps;identity=$id}
+  foreach($page in @(0,32,64)){
+   if($page -gt 0){
+    if(($bits -band 1) -eq 0){break}
+    $q='01'+$page.ToString('X2')
+    $result[$q]=Read-Reply $q
+    $packet=($result[$q] -replace ('^'+$q+'\s+'),'') -replace ' ',''
+    if($packet -notmatch ('^41'+$q.Substring(2)+'[0-9A-F]{8}$')){throw 'Mask'}
+    $bits=[Convert]::ToUInt32($packet.Substring(4),16)
+   }
+   foreach($pidNo in @(4,5,11,12,13,15,16,17,35,44,45,51,66,70,92)){
+    if($pidNo -gt $page -and $pidNo -le ($page+32) -and
+       ([long]$bits -band ([long]1 -shl (32+$page-$pidNo)))){
+      $q='01'+$pidNo.ToString('X2')
+      $result[$q]=Read-Reply $q
+    }
+   }
+  }
+  $result|ConvertTo-Json -Compress
+  return
+ }
  $result=@{identity=$id;caps=$caps}
  foreach($pidNo in @(5,12,13)){
   if($bits -band (1 -shl (32-$pidNo))){
@@ -152,16 +180,13 @@ ERRORS={
 }
 
 
-def snapshot(port,baud,adapter_only=False,service="01"):
+def snapshot(port,baud,adapter_only=False,service="01",can_required=False):
     from .obd_info import INFO,report
-    if service not in ("01","03",*INFO):raise ReadFailure("info")
+    if service not in ("01","03","extended",*INFO):raise ReadFailure("info")
     if not re.fullmatch(r"COM[1-9][0-9]{0,2}",port) or port not in ports() or baud not in ("38400","9600","115200"):
         raise ReadFailure("port")
-    ps=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
-    r=subprocess.run([str(ps),"-NoProfile","-NonInteractive","-Command",READ],
-        env=dict(os.environ,KM_SERVICE=service,KM_OBD_PORT=port,KM_OBD_BAUD=baud,KM_ONLY_ADAPTER="1" if adapter_only else "0"),
-        timeout=19,capture_output=True,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
-    data=json.loads(r.stdout)
+    data=json.loads(adapters.invoke(READ,dict(os.environ,KM_SERVICE=service,KM_OBD_PORT=port,KM_CAN_REQUIRED="1" if can_required else "0",
+                    KM_OBD_BAUD=baud,KM_ONLY_ADAPTER="1" if adapter_only else "0")))
     if not isinstance(data,dict):
         raise ValueError("Format")
     if "failure" in data:
@@ -169,6 +194,7 @@ def snapshot(port,baud,adapter_only=False,service="01"):
     if adapter_only:
         return identity(data)
     try:
+        if service=="extended":return readings.expanded(data,identity(data))
         if service!="01":
             try:return report(data,service,identity(data))
             except (ValueError,KeyError,TypeError) as error:raise ReadFailure("info") from error
@@ -220,7 +246,7 @@ class Reader(QDialog):
     def __init__(self,parent):
         super().__init__(parent)
         self.setWindowTitle("KM · Diagnose lesen")
-        self.resize(790,530)
+        self.resize(835,590)
         self.busy=False
         box=QVBoxLayout(self)
         self.status=QLabel("Nicht verbunden")
@@ -241,8 +267,12 @@ class Reader(QDialog):
         self.rate.addItems(["Baud wählen","38400","9600","115200"])
         self.read=QPushButton("Einmal lesen")
         for v in (self.port,self.refresh,self.rate,self.probe,self.read):row.addWidget(v)
+        self.protocol=QComboBox()
+        self.protocol.addItems(["Aktive Adaptereinstellung · keine Protokolländerung","Nur bestätigtes CAN · ISO 15765-4"])
+        self.protocol.currentIndexChanged.connect(self.reset)
+        box.addWidget(self.protocol)
         self.service=QComboBox()
-        for title,key in [("Messwerte   /   Kühlmittel, Drehzahl, Tempo","01"),("Kalibrierungskennung   /   CALID","0904"),("Prüfwert   /   CVN","0906"),("Steuergerätename   /   ECU","090A"),("Gespeicherte OBD-Fehler lesen   /   03","03"),("FIN lokal anzeigen   /   kein Export","0902")]:
+        for title,key in [("Messwerte   /   Kühlmittel, Drehzahl, Tempo","01"),("Kalibrierungskennung   /   CALID","0904"),("Prüfwert   /   CVN","0906"),("Steuergerätename   /   ECU","090A"),("Gespeicherte OBD-Fehler lesen   /   03","03"),("FIN lokal anzeigen   /   kein Export","0902"),("Erweitert   /   bis 15 bestätigte Messgrößen","extended")]:
             self.service.addItem(title,key)
         self.service.currentIndexChanged.connect(self.reset)
         box.addWidget(self.service)
@@ -261,7 +291,49 @@ class Reader(QDialog):
         self.save=QPushButton("Einzelmessung als JSON speichern")
         self.save.clicked.connect(self.export)
         box.addWidget(self.save)
+        self.history=[]
+        self.scope=QComboBox()
+        self.scope.hide()
+        self.scope.currentIndexChanged.connect(self.chart)
+        box.addWidget(self.scope)
+        from .workshop import Plot
+        self.plot=Plot()
+        box.addWidget(self.plot)
+        self.stop=threading.Event()
+        self.cancel=QPushButton("Abfrage abbrechen")
+        self.cancel.clicked.connect(self.stop.set)
+        self.cancel.hide()
+        box.addWidget(self.cancel)
+        self.done_btn=QPushButton("Schließen · Ergebnis übernehmen" if parent and parent.__class__.__name__=="Workshop" else "Schließen")
+        self.done_btn.clicked.connect(self.accept)
+        box.addWidget(self.done_btn)
         self.reset()
+    def chart(self,*_):
+        if self.scope.currentIndex()<0 or len(self.history)<2:return
+        p=self.scope.currentData()
+        pts=[((stamp-self.history[0][0]).total_seconds(),row[p]["value"]) for stamp,row in self.history]
+        item=self.history[0][1][p]
+        self.plot.setData(pts,item["label"]+" in "+item["unit"]+"   /   Sekunden seit erster Einzelmessung")
+
+    def clear_samples(self):
+        self.history.clear()
+        self.scope.clear()
+        self.scope.hide()
+        self.plot.setData([],"")
+
+    def sample(self,data):
+        t=datetime.fromisoformat(data["measured_utc"])
+        row={r["pid"]:r for r in data["sensors"] if r["supported"]}
+        if self.history and (t<=self.history[-1][0] or row.keys()!=self.history[-1][1].keys()):
+            self.clear_samples()
+        self.history.append((t,row))
+        self.history=self.history[-100:]
+        if len(self.history)<2:return
+        if not self.scope.count():
+            for pid,item in row.items():self.scope.addItem(item["label"],pid)
+        self.scope.show()
+        self.chart()
+
     def enable(self):
         ready=not self.busy and self.port.currentIndex()>0 and self.rate.currentIndex()>0 and self.confirm.isChecked()
         self.read.setEnabled(ready)
@@ -289,6 +361,7 @@ class Reader(QDialog):
         except OSError:
             self.view.appendPlainText("Speichern fehlgeschlagen. Datei prüfen.")
     def reset(self):
+        if not self.busy:self.clear_samples()
         self.report=None
         self.save.setEnabled(False)
         self.confirm.setChecked(False)
@@ -307,10 +380,14 @@ class Reader(QDialog):
     def run(self,adapter_only=False):
         if self.busy or not self.read.isEnabled():return
         self.busy=True
+        self.stop.clear()
+        self.cancel.show()
         self.reset()
-        controls=(self.port,self.rate,self.refresh,self.file,self.confirm,self.service)
+        controls=(self.port,self.rate,self.refresh,self.file,self.confirm,self.service,self.protocol,self.done_btn)
         for control in controls:control.setEnabled(False)
         self.view.clear()
+        self.plot.hide()
+        self.scope.hide()
         self.status.setText("Adapter prüfen …" if adapter_only else "Adapter und OBD-II prüfen · bis 19 Sekunden")
         loop=QEventLoop()
         timer=QTimer()
@@ -318,14 +395,16 @@ class Reader(QDialog):
             with ThreadPoolExecutor(max_workers=1) as pool:
                 service=self.service.currentData()
                 args=() if adapter_only or service=="01" else (service,)
-                task=pool.submit(snapshot,self.port.currentText(),self.rate.currentText(),adapter_only,*args)
+                if self.protocol.currentIndex()==1 and not adapter_only:args=(service,True)
+                task=pool.submit(adapters.cancellable,self.stop,snapshot,self.port.currentText(),self.rate.currentText(),adapter_only,*args)
                 timer.timeout.connect(lambda:loop.quit() if task.done() else None)
                 timer.start(30)
                 if not task.done():loop.exec()
                 result=task.result()
+                if self.stop.is_set():raise adapters.Cancelled()
             if adapter_only:
-                self.view.setPlainText("Adapterantwort · "+result+"\\nFahrzeug nicht abgefragt. Kennung ist kein Echtheitsnachweis. Port geschlossen.")
-            elif service!="01":
+                self.view.setPlainText("Adapterantwort · "+result+"\nFahrzeug nicht abgefragt. Kennung ist kein Echtheitsnachweis. Port geschlossen.")
+            elif service not in ("01","extended"):
                 self.view.setPlainText(result["label"]+"   /   "+result["measured_utc"]+
                     "\nOBD-II CAN · Einzelantwort · Port geschlossen\n\n"+
                     ("\n".join(result["values"]) or "Keine gespeicherten Codes in dieser Antwort.")+
@@ -335,9 +414,12 @@ class Reader(QDialog):
                     self.save.setEnabled(True)
             else:
                 self.view.setPlainText("Adapter · "+result["adapter_response"]+"  |  OBD-II antwortet · "+result["measured_utc"]+
-                    "\\nEinzelmessung · Port geschlossen · Modell und Steuergeräte unbekannt\\n\\n"+"\\n".join(lines(result)))
+                    "\nEinzelmessung · Port geschlossen · Modell und Steuergeräte unbekannt\n\n"+"\n".join(lines(result)))
+                self.sample(result)
                 self.report=result
                 self.save.setEnabled(True)
+        except adapters.Cancelled:
+            self.view.setPlainText("Abgebrochen · Port geschlossen. Für eine neue Abfrage erneut bestätigen.")
         except ReadFailure as e:
             self.view.setPlainText(ERRORS.get(str(e),"Keine eindeutige Antwort."))
         except subprocess.TimeoutExpired:
@@ -346,6 +428,8 @@ class Reader(QDialog):
             self.view.setPlainText("Keine eindeutige Antwort. Adapter, Protokoll und Baudrate prüfen. Keine Messung übernommen.")
         finally:
             timer.stop()
+            self.cancel.hide()
+            if self.report is None:self.clear_samples()
             self.busy=False
             for control in controls:control.setEnabled(True)
             self.status.setText("Nicht verbunden")

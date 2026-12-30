@@ -1,3 +1,10 @@
+## 2.3.0-rc15 · Professional Workshop Edition
+
+- Native Qt-Werkstatt, geschützter Berichtimport, Messvergleich und PDF-/JSON-Auszüge.
+- Verbindungsassistent mit lokalen Gerätehinweisen, Abbruch und maskengeprüften Einzelmessungen. Keine Hardwarefreigabe.
+- Getrenntes Benutzer-Setup mit Paketprüfung und Deinstallation. Temporäre Windows-Testpakete nach erfolgreicher Prüfung.
+- Windows-Regression für das ECU-Dateifenster und den Update-Testpfad stabilisiert. RC14 bleibt separat erhalten.
+
 # Änderungen
 
 ## 2.3.0-rc14 · Diagnose und CarPlay-Prüfung

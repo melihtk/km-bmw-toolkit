@@ -53,7 +53,7 @@ def known(folder):
 
 def shortcut(folder,exe):
     folder.mkdir(parents=True,exist_ok=True)
-    final=folder/"KM BMW Toolkit RC14.lnk"
+    final=folder/"KM BMW Toolkit RC15.lnk"
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         link=Path(tmp)/"new.lnk"
         cmd=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
@@ -78,7 +78,7 @@ from PySide6.QtWidgets import (QApplication,QWidget,QVBoxLayout,QHBoxLayout,QPus
                                QCheckBox,QProgressBar,QFrame,QScrollArea)
 from kmtoolkit.brand import STYLE,icon,label,mark
 
-def install(root,desktop,progress):
+def install(root,desktop,progress,folders=None):
     base=Path(__file__).resolve().parent
     exe=prepare(root,base/"payload.zip",(base/"payload.sha256").read_text().strip(),
                 lambda path:subprocess.run([str(path),"--smoke-test"],cwd=path.parent,timeout=90,check=True,
@@ -87,16 +87,105 @@ def install(root,desktop,progress):
     for name,folder in [("Startmenü",2)]+([("Desktop",16)] if desktop else []):
         progress(90 if folder==2 else 96,name+" einrichten")
         try:
-            shortcut(known(folder),exe)
+            shortcut(known(folder) if folders is None else folders[folder],exe)
         except Exception as error:
             warnings.append(name+" nicht eingerichtet · "+str(error))
     return warnings
+
+def remove_shortcut(folder,exe):
+    link=folder/"KM BMW Toolkit RC15.lnk"
+    if not link.is_file() or link.is_symlink():return
+    ps=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
+    code="""$ErrorActionPreference='Stop'
+$link=(New-Object -ComObject WScript.Shell).CreateShortcut($env:KM_LINK)
+if($link.TargetPath -ne $env:KM_TARGET -or $link.Arguments){exit 7}"""
+    subprocess.run([str(ps),"-NoProfile","-NonInteractive","-Command",code],check=True,
+                   env=dict(os.environ,KM_LINK=str(link),KM_TARGET=str(exe)),timeout=15,
+                   creationflags=subprocess.CREATE_NO_WINDOW)
+    link.unlink()
+
+
+def remove(root,progress,folders=None):
+    """Retire only our version. Unknown files remain in a separate recovery directory."""
+    base=Path(__file__).resolve().parent
+    payload=base/"payload.zip"
+    dest=root/VERSION
+    if not dest.is_dir() or dest.is_symlink() or dest.resolve()!=root.resolve()/VERSION:
+        raise ValueError("Versionsordner nicht eindeutig")
+    if digest(payload)!=(base/"payload.sha256").read_text().strip():
+        raise ValueError("Paket beschädigt")
+    progress(5,"Programmdateien vergleichen")
+    manifest={}
+    with zipfile.ZipFile(payload) as archive:
+        for entry in archive.infolist():
+            file=dest/entry.filename
+            if (not file.is_file() or file.is_symlink() or file.resolve()!=dest.resolve()/entry.filename
+                    or file.stat().st_size!=entry.file_size):
+                raise ValueError("Paket oder installierte Dateien weichen ab. Keine automatische Entfernung.")
+            with archive.open(entry) as src:
+                value=hashlib.file_digest(src,"sha256").hexdigest()
+            if digest(file)!=value:
+                raise ValueError("Datei geändert. Alle Dateien bleiben erhalten.")
+            manifest[entry.filename]=value
+    if "KM-BMW-Toolkit.exe" not in manifest:raise ValueError("Anwendung fehlt")
+    progress(48,"Version deaktivieren")
+    recovery=Path(tempfile.mkdtemp(prefix="Daten-"+VERSION+"-",dir=root))
+    retired=recovery/"Dateien"
+    try:dest.rename(retired)
+    except OSError:
+        recovery.rmdir()
+        raise
+    notes=[]
+    for folder in (2,16):
+        try:remove_shortcut(known(folder) if folders is None else folders[folder],dest/"KM-BMW-Toolkit.exe")
+        except Exception:notes.append("Abweichende oder gesperrte Verknüpfung erhalten.")
+    progress(65,"Nur geprüfte Programmdateien entfernen")
+    dirs={retired}
+    for name,value in manifest.items():
+        file=retired/name
+        try:
+            if file.resolve()==retired.resolve()/name and digest(file)==value:
+                file.unlink()
+                dirs.update(p for p in file.parents if retired in p.parents)
+        except OSError:pass
+    for folder in sorted(dirs,key=lambda p:len(p.parts),reverse=True):
+        try:folder.rmdir()
+        except OSError:pass
+    try:recovery.rmdir()
+    except OSError:notes.append("Übrige Dateien gesichert in "+str(recovery))
+    return notes
+
+
+def package_check():
+    """Exercise the actual bundled payload and links only in an isolated temporary tree."""
+    with tempfile.TemporaryDirectory(prefix="KM Test ") as td:
+        root=Path(td)/"Werkstatt ä"
+        folders={2:root/"Start",16:root/"Desktop"}
+        root.mkdir()
+        old=root/"Vorversion"
+        old.write_text("unchanged")
+        quiet=lambda *_:None
+        if install(root,True,quiet,folders):return 10
+        dest=root/VERSION
+        if not (dest/"KM-BMW-Toolkit.exe").is_file():return 11
+        if not all((x/"KM BMW Toolkit RC15.lnk").is_file() for x in folders.values()):return 12
+        if any(dest.rglob("KM-Diagnose.html")):return 13
+        (dest/"Bericht.txt").write_text("keep")
+        try:install(root,False,quiet,folders)
+        except FileExistsError:pass
+        else:return 14
+        remove(root,quiet,folders)
+        if dest.exists() or any((x/"KM BMW Toolkit RC15.lnk").exists() for x in folders.values()):return 15
+        saved=list(root.rglob("Bericht.txt"))
+        if old.read_text()!="unchanged" or len(saved)!=1 or saved[0].read_text()!="keep":return 16
+        return 0
+
 
 class Worker(QThread):
     step=Signal(int,str)
     def run(self):
         try:
-            self.notes=install(self.root,self.desktop,self.step.emit)
+            self.notes=remove(self.root,self.step.emit) if self.removing else install(self.root,self.desktop,self.step.emit)
         except Exception as exc:
             self.failure=str(exc) or type(exc).__name__
 
@@ -105,6 +194,7 @@ class Wizard(QWidget):
         super().__init__()
         self.root=root
         self.worker=None
+        self.removing=(root/VERSION/'KM-BMW-Toolkit.exe').is_file()
         self.setWindowTitle("KM BMW Toolkit   /   Installation "+VERSION)
         self.setWindowIcon(icon())
         self.setStyleSheet(STYLE)
@@ -120,7 +210,7 @@ class Wizard(QWidget):
         logo=label("")
         logo.setPixmap(mark(60))
         left.addWidget(logo)
-        left.addWidget(label("KM BMW Toolkit","heading"))
+        left.addWidget(label("KM Werkstatt","heading"))
         left.addSpacing(24)
         self.steps=[]
         for text in ["Willkommen","Ziel & Optionen","Übersicht","Installation"]:
@@ -177,9 +267,9 @@ class Wizard(QWidget):
         self.top.setText(f"WINDOWS   /   SCHRITT {i+1} VON 4")
         self.title.setText(["Willkommen bei KM","Wo wird installiert?","Bereit zur Installation?","Installation läuft"][i])
         self.detail.setText([
-            "Mit dem BMW Toolkit kannst du Diagnosedaten lesen, lokale ECU-Dateien vergleichen und Berichte sichern.\n\n"+
+            "Mit dem KM Fahrzeug-Toolkit kannst du Diagnosedaten lesen, lokale ECU-Dateien vergleichen und Berichte sichern.\n\n"+
             "Die Einrichtung gilt nur für dein Windows-Konto. Ältere Versionen bleiben erhalten.\n\nInstalliere nur Pakete aus geprüfter Quelle. Bis zum Klick auf „Installieren“ kannst du ohne Änderungen abbrechen.",
-            "Der feste Versionsordner schützt deine bisherigen Installationen. Im Startmenü erhält RC14 einen eigenen Eintrag.",
+            "Der feste Versionsordner schützt deine bisherigen Installationen. Im Startmenü erhält RC15 einen eigenen Eintrag.",
             "Nur für dieses Konto  ·  Startmenü"+("  +  Desktop" if self.desktop.isChecked() else "")+"\n\nDie Paketprüfung und ein Starttest erfolgen vor der Übernahme.",
             "Paket vorbereiten …"][i])
         self.location.setText(str(self.root/VERSION))
@@ -191,6 +281,11 @@ class Wizard(QWidget):
         self.bar.setVisible(i==3)
         self.cancel.setVisible(i<3)
         self.go.setText(["Weiter   →","Weiter   →","Installieren","Bitte warten"][i])
+        if self.removing:
+            self.desktop.hide()
+            self.title.setText(["RC15 verwalten","Programmdateien prüfen","RC15 deinstallieren?","RC15 wird entfernt"][i])
+            self.detail.setText("Nur diese Version und ihre zugehörigen Verknüpfungen werden entfernt. Zusätzliche Dateien bleiben im Datenordner neben der Version. Bei Änderungen an Programmdateien bricht die Prüfung ab. Zum Wiederherstellen dieses Setup erneut starten.")
+            if i==2:self.go.setText("Deinstallieren")
         self.go.setEnabled(i<2)
 
     def advance(self):
@@ -202,6 +297,7 @@ class Wizard(QWidget):
             self.show_step(3)
             job=self.worker=Worker(self)
             job.root=self.root
+            job.removing=self.removing
             job.desktop=self.desktop.isChecked()
             job.failure=None
             job.step.connect(self.progress)
@@ -216,12 +312,16 @@ class Wizard(QWidget):
         self.index=4
         self.top.setText("KM BMW TOOLKIT   /   "+VERSION)
         if self.worker.failure:
-            self.title.setText("Installation gestoppt")
+            self.title.setText("Entfernen gestoppt" if self.removing else "Installation gestoppt")
             self.detail.setText(self.worker.failure+"\n\nVorversionen bleiben erhalten. Prüfe Zielordner und Paket, bevor du erneut startest.")
             self.bar.hide()
+        elif self.removing:
+            self.title.setText("RC15 entfernt")
+            self.detail.setText("\n".join(self.worker.notes) or "Andere Versionen bleiben verfügbar.")
+            self.bar.setValue(100)
         else:
             self.title.setText("Installiert mit Hinweis" if self.worker.notes else "Installation abgeschlossen")
-            self.detail.setText("\n".join(self.worker.notes) or "Öffne KM BMW Toolkit RC14 über das Startmenü.")
+            self.detail.setText("\n".join(self.worker.notes) or "Öffne KM BMW Toolkit RC15 über das Startmenü.")
             self.location.setText(str(self.root/VERSION/"KM-BMW-Toolkit.exe"))
             self.location.show()
             self.bar.setValue(100)
@@ -233,6 +333,7 @@ class Wizard(QWidget):
         else:super().closeEvent(event)
 
 def main():
+    if '--package-check' in sys.argv:return package_check()
     app=QApplication([])
     app.setStyle("Fusion")
     try:

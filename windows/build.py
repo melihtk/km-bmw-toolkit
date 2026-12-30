@@ -14,7 +14,7 @@ sys.path.insert(0,str(ROOT))
 from kmtoolkit.releases import VERSION
 
 def run(*args):
-    subprocess.run([str(a) for a in args],cwd=ROOT,check=True)
+    subprocess.run([str(a) for a in args],cwd=ROOT,check=True,timeout=420)
 
 
 def build():
@@ -39,12 +39,13 @@ def build():
             return ["--add-data",str(src)+";"+sub]
         app="KM-BMW-Toolkit"
         run(*base,"--onedir","--name",app,
-            *data(ROOT/"KM-Diagnose.html","."),ROOT/"windows/start.py")
+            ROOT/"windows/start.py")
         run(out/app/(app+".exe"),"--smoke-test")
         for folder in ("LICENSES",):
             shutil.copytree(ROOT/folder,out/app/folder)
-        shutil.copy2(ROOT/"KUNDENMODUS.md",out/app)
-        for extra in ("KM-Beispiel.json","KM-Beispiel.csv","RC11.md","RC12.md","RC13.md","RC14.md"):
+        for name in ("KUNDENMODUS.md","LICENSE.md"):
+            shutil.copy2(ROOT/name,out/app)
+        for extra in ("KM-Beispiel.json","KM-Beispiel.csv","RC11.md","RC12.md","RC13.md","RC15.md"):
             shutil.copy2(ROOT/"docs"/extra,out/app)
         from importlib.metadata import distribution
         import json
