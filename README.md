@@ -2,8 +2,8 @@
 
 # KM Fahrzeug-Toolkit · Professional Workshop Edition
 
-**2.3.0-rc18 · Windows x64 · Entwicklerfassung**
-[F22 · ENET-Anleitung](docs/RC18.md) · [KM Drive · Anleitung und Grenzen](docs/RC17.md) · [Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc18) · [Handbuch DE/EN](docs/RC16.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc18.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
+**2.3.0-rc18 · Windows x64 · interner Mac-Test auf Apple Silicon · Entwicklerfassung**
+[Prüfbericht und SHA-256](docs/RC18-Pruefbericht.md) · [F22 · ENET-Anleitung](docs/RC18.md) · [KM Drive · Anleitung und Grenzen](docs/RC17.md) · [Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc18) · [Handbuch DE/EN](docs/RC16.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc18.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
 ![KM Drive im echten Qt-Fenster mit gekennzeichneten synthetischen Testdaten](docs/images/rc17-drive.png)
 
@@ -13,7 +13,7 @@
 
 **KM Drive** · Unter **Werkstatt → KM Drive** eine abgeschlossene Messung oder eine lokale Datei öffnen. Messwerte sind nach Antrieb, Luft und Druck sowie Partikelfilter geordnet. Die Host-Vorschau ist vom [C++-Entwicklungspaket](native/km_drive/) getrennt. Keine Headunit-Installation oder Fahrzeugfreigabe.
 
-**Windows-Testpaket** · Nur erfolgreich geprüfte Builds werden für einen Tag bereitgestellt. Für den temporären Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
+**[Windows-Testpaket laden](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52770895119/artifacts/18249925768)** · Bis 31.12.2026 um 15:36 Uhr MEZ. Das Paket stammt aus dem erfolgreichen [Windows-Job](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52770895119/job/163335093477) mit 257 bestandenen Tests. Der erste Mac-Test schlug fehl. Nach der Korrektur bestanden im [zweiten Lauf](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52772117927) auf Windows 258 und auf macOS 254 Tests. Kein Mac-Download. Nur erfolgreich geprüfte Builds werden für einen Tag bereitgestellt. Für den temporären Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
 
 ZIP vollständig entpacken und Prüfsummen vergleichen. Für die Installation die Setup-EXE wählen. Die portable Ausgabe nach vollständigem Entpacken mit **KM-BMW-Toolkit.exe** starten. Kein Browser, Python, Terminal oder Abo im Betrieb. Zur Deinstallation dasselbe Setup erneut öffnen. [Setup, Rückweg und Prüfgrenzen](docs/RC16.md)
 
