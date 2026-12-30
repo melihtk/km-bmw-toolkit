@@ -3,13 +3,13 @@
 # KM Fahrzeug-Toolkit · Professional Workshop Edition
 
 **2.3.0-rc15 · Windows x64 · Entwicklerfassung**
-[Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc15) · [Handbuch DE/EN](docs/RC15.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc15.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
+[Prüfbericht und SHA-256](docs/RC15-Pruefbericht.md) · [Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc15) · [Handbuch DE/EN](docs/RC15.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc15.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
 ![Werkstatt mit importierten synthetischen Fehlercodes, ohne Fahrzeugverbindung](docs/images/rc15-workshop.png)
 
 ## Deutsch
 
-Im **Windows-Testlauf** unter **Artifacts** das Paket **KM-RC15-Windows-x64-TEST** wählen. Nur erfolgreich geprüfte Builds werden für einen Tag bereitgestellt. Für den temporären Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
+**[Geprüftes Windows-Testpaket laden](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52754967371/artifacts/18241234355)** · verfügbar bis 31.12.2026 um 14:01 Uhr MEZ. Im ZIP den Ordner **2.3.0-rc15** öffnen. [Prüflauf 52754967371](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52754967371) · 217 bestanden, 2 plattformspezifisch übersprungen. Nur erfolgreich geprüfte Builds werden für einen Tag bereitgestellt. Für den temporären Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
 
 ZIP vollständig entpacken und Prüfsummen vergleichen. Für die Installation die Setup-EXE wählen. Die portable Ausgabe nach vollständigem Entpacken mit **KM-BMW-Toolkit.exe** starten. Kein Browser, Python, Terminal oder Abo im Betrieb. Zur Deinstallation dasselbe Setup erneut öffnen. [Setup, Rückweg und Prüfgrenzen](docs/RC15.md)
 
