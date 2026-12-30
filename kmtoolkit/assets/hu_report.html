@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>KM BMW Toolkit | Head-Unit-Report</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1114;--panel:#171d22;--line:#323b43;--text:#f2f6f7;--muted:#a8b7c1;--amber:#f9ad55;--red:#e2493f;--blue:#8dc4e5;--green:#80c8bd}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 100% 0,#22313a 0,transparent 36%),var(--bg);color:var(--text);font-family:Segoe UI,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.app{max-width:1100px;margin:auto;padding:28px 40px 42px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding-bottom:23px}
+.brand{display:flex;align-items:center;gap:13px;font-weight:780;letter-spacing:1.6px}
+.logo{height:39px;width:50px;border-left:5px solid var(--red);background:#f4f3ef;color:#171c20;display:grid;place-items:center;font-size:23px;letter-spacing:-3px;font-style:italic;padding-right:3px}
+.brand small{display:block;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:2px;margin-top:3px}
+.status{border:1px solid #3f5a74;border-radius:20px;padding:8px 13px;color:var(--blue);font-size:12px;font-weight:700;letter-spacing:.5px;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.status.warn{border-color:#73532d;color:var(--amber)}
+.dot{width:7px;height:7px;background:var(--blue);border-radius:50%}
+.status.warn .dot{background:var(--amber)}
+.headline{margin:27px 0 16px}
+.eyebrow{color:var(--blue);font-size:11px;letter-spacing:2.2px;font-weight:700;text-transform:uppercase}
+.headline h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.5px;line-height:1.05;margin:10px 0 8px;font-weight:650}
+.sub{color:var(--muted);margin:0;font-size:14px;line-height:1.5}
+.notice{background:#1a222b;border-left:3px solid var(--blue);padding:10px 13px;color:#cfe0ee;font-size:12px;line-height:1.5;border-radius:0 6px 6px 0;margin:14px 0 22px}
+.notice.warn{background:#261e19;border-color:var(--amber);color:#f0d2b2}
+.notice strong{color:var(--blue)}.notice.warn strong{color:var(--amber)}
+.meta{color:var(--muted);font-size:12px;letter-spacing:.3px;margin:0 0 14px}
+.meta b{color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:18px}
+.card{background:linear-gradient(145deg,#1d242a,#151b20);border:1px solid var(--line);border-radius:15px;min-height:108px;padding:16px 18px 14px}
+.card:first-child{border-top:2px solid var(--blue)}
+.card .label{color:var(--muted);font-size:12px;font-weight:600}
+.card .reading{display:flex;align-items:baseline;gap:7px;margin:14px 0 4px}
+.card .reading b{font-size:clamp(24px,3.2vw,38px);font-weight:550;letter-spacing:-1.4px;line-height:1}
+.card .reading span{font-size:12px;color:var(--muted)}
+.card .pid{color:#6f7d87;font-size:10px;letter-spacing:.4px;margin-top:6px}
+.card .na{color:var(--amber);font-size:14px;font-weight:600;margin:14px 0 4px}
+.cons{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:8px;font-size:14px}
+.cons b{font-size:22px;letter-spacing:-.5px}.cons span{color:var(--muted);font-size:12px}
+.fault{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px;border-left:3px solid var(--amber)}
+.fault.unknown{border-left-color:#5a6670}
+.fault .code{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.fault .code b{font-size:22px;letter-spacing:.5px}
+.fault .code span{color:var(--muted);font-size:12px}
+.fault h3{font-size:15px;margin:10px 0 8px;font-weight:620}
+.fault ul{margin:6px 0 0;padding-left:18px}
+.fault li{font-size:13px;color:var(--muted);line-height:1.5;margin:3px 0}
+.fault .cap{color:var(--text);font-size:12px;font-weight:600;letter-spacing:.2px;margin-top:10px}
+.fault .none{color:var(--muted);font-size:13px;line-height:1.5}
+.empty{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:28px 24px;color:var(--muted);font-size:14px;line-height:1.6}
+.empty strong{color:var(--green)}
+h2{font-size:14px;letter-spacing:.3px;margin:20px 0 11px}
+.footer{margin-top:28px;color:var(--muted);font-size:11px;line-height:1.6}
+.footer p{margin:4px 0}
+@media(max-width:780px){.app{padding:20px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top{flex-direction:column;align-items:flex-start;gap:10px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top">
+<div class="brand"><div class="logo" aria-hidden="true">KM</div><div>KM MOTOREN<small id="subtitle">BMW TOOLKIT</small></div></div>
+<div class="status" id="chip"><span class="dot"></span><span id="chipText">OFFLINE</span></div>
+</header>
+<section class="headline">
+<div class="eyebrow" id="eyebrow">HEAD-UNIT</div>
+<h1 id="title">Report</h1>
+<p class="sub" id="sub"></p>
+</section>
+<div class="notice" id="notice" role="note"></div>
+<div id="root"></div>
+<footer class="footer">
+<p>KM Head-Unit-Report · Unabhängige Entwicklungs-Vorschau, kein BMW-Produkt, kein ENET-, USB- oder Firmware-Installer.</p>
+<p id="footnote"></p>
+</footer>
+</main>
+<script type="application/json" id="kmData">%%KM_DATA%%</script>
+<script>
+const d=JSON.parse(document.getElementById("kmData").textContent);
+const root=document.getElementById("root"),$=id=>document.getElementById(id);
+const node=(t,x,c)=>{const a=document.createElement(t);if(x!==undefined)a.textContent=x;if(c)a.className=c;return a;};
+const fmt=(v,p)=>typeof v==="number"&&Number.isFinite(v)?v.toLocaleString("de-DE",{minimumFractionDigits:p||0,maximumFractionDigits:p||0}):"—";
+const when=d.measured_utc||"unbekannt";
+if(d.kind==="carinfo"){
+ $("subtitle").textContent="BMW TOOLKIT / LIVE-MESSWERTE";
+ $("eyebrow").textContent="OBD-II / LIVE-MESSWERTE";
+ $("title").textContent="Live-Messwerte";
+ $("sub").textContent="Einzelmessung über OBD-II-Adapter · keine Dauerüberwachung.";
+ $("chipText").textContent="OBD-II · EINZELMESSUNG";
+ $("notice").innerHTML="<strong>EINZELMESSUNG</strong> <span>Momentaufnahme über den OBD-II-Adapter, kein Live-Stream. Modell und Steuergeräte nicht bestätigt.</span>";
+ $("footnote").textContent="Werte aus einer OBD-II-Einzelmessung. Keine Dauerüberwachung, keine Netzwerkverbindungen.";
+ const meta=node("p",undefined,"meta");
+ meta.append(node("span","Gemessen: "),node("b",when),node("span"," · "+d.source));
+ root.append(meta);
+ const grid=node("div",undefined,"grid");
+ d.sensors.forEach(s=>{
+  const box=node("article",undefined,"card");
+  box.append(node("div",s.label+(s.unit?" ("+s.unit+")":""),"label"));
+  if(s.value===null||s.value===undefined){box.append(node("div","nicht lesbar","na"));}
+  else{const r=node("div",undefined,"reading");r.append(node("b",fmt(s.value,s.precision)),node("span",s.unit||""));box.append(r);}
+  box.append(node("div","OBD-II 01 "+s.pid.slice(2),"pid"));
+  grid.append(box);
+ });
+ root.append(grid);
+ if(typeof d.consumption==="number"){
+  const c=node("div",undefined,"cons");
+  c.append(node("b",fmt(d.consumption,1)+" "),node("span","L/100 km · Momentanverbrauch aus Kraftstoffrate und Tempo"));
+  root.append(c);
+ }
+}else{
+ $("subtitle").textContent="BMW TOOLKIT / FEHLERSPEICHER";
+ $("eyebrow").textContent="OBD-II / FEHLERSPEICHER";
+ $("title").textContent=d.title;
+ $("sub").textContent="Gespeicherte OBD-II-Codes · Erklärungen aus der KM-Fehlerdatenbank.";
+ $("chip").className="status warn";$("chipText").textContent="OBD-II · GESPEICHERT";
+ $("notice").className="notice warn";
+ $("notice").innerHTML="<strong>GESPEICHERT</strong> <span>Codes einmalig über OBD-II gelesen. Erklärungen stammen aus der KM-Datenbank, nicht aus dem Fahrzeug — keine Diagnose- oder Wartungsgrenzwerte.</span>";
+ $("footnote").textContent="Codes aus einer OBD-II-Einzelabfrage. Erklärungen offline aus der KM-Fehlerdatenbank, keine Netzwerkverbindungen.";
+ const meta=node("p",undefined,"meta");
+ meta.append(node("span","Gelesen: "),node("b",when),node("span"," · "+d.source+(d.adapter?" · Adapter "+d.adapter:"")));
+ root.append(meta);
+ root.append(node("h2","Gespeicherte Codes ("+d.count+")"));
+ if(!d.count){
+  const e=node("div",undefined,"empty");
+  e.append(node("strong","Keine gespeicherten Fehlercodes."),node("p","Die Abfrage hat keine gespeicherten OBD-II-Codes zurückgegeben."));
+  root.append(e);
+ }
+ d.items.forEach(it=>{
+  const box=node("div",undefined,"fault"+(it.valid&&!it.known?" unknown":""));
+  const code=node("div",undefined,"code");
+  code.append(node("b",it.code));
+  if(it.valid)code.append(node("span",it.system+" · "+it.scope));
+  box.append(code);
+  if(!it.valid){box.append(node("div","Kein gültiges OBD-Code-Format · nicht lesbar.","none"));}
+  else if(!it.known){box.append(node("div","Kein KM-Eintrag · Bedeutung herstellerspezifisch nachschlagen. Keine erfundenen Ursachen.","none"));}
+  else{
+   box.append(node("h3",it.title));
+   if(it.causes.length){box.append(node("div","Mögliche Ursache","cap"));const ul=node("ul");it.causes.forEach(c=>ul.append(node("li",c)));box.append(ul);}
+   if(it.checks.length){box.append(node("div","Prüfen","cap"));const ul=node("ul");it.checks.forEach(c=>ul.append(node("li",c)));box.append(ul);}
+  }
+  root.append(box);
+ });
+}
+</script>
+</body>
+</html>
