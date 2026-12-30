@@ -245,6 +245,24 @@ def snapshot(port,baud,adapter_only=False,service="01"):
         raise ReadFailure("values") from error
 
 
+def discover(available=None):
+    """Gently find a connected ELM327 without manual COM/baud picking. For each
+    port and baud it sends ONLY the ATI probe (adapter_only); the first valid
+    signature wins. A port held open by another program fails to open and is
+    skipped, so nothing else on the bus is disturbed. Returns (port, baud,
+    identity) or None. No OBD data command is sent during the search."""
+    from .obd_adapter import first_adapter
+    available = ports() if available is None else available
+
+    def probe(port, baud):
+        try:
+            return snapshot(port, baud, adapter_only=True)
+        except (ReadFailure, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            return None
+
+    return first_adapter(available, probe)
+
+
 def inventory(raw):
     def unique(pairs):
         obj=dict(pairs)
@@ -291,7 +309,7 @@ class Reader(QDialog):
         box=QVBoxLayout(self)
         self.status=QLabel("Nicht verbunden")
         box.addWidget(self.status)
-        prompt=QLabel("ELM327 · einmalige OBD-II-Abfrage. Nur im Stand an bestätigtem Adapter. Keine automatische Portsuche, keine BMW-Steuergeräteerkennung.")
+        prompt=QLabel("ELM327 · einmalige OBD-II-Abfrage. Nur im Stand an bestätigtem Adapter. Adapter-Suche sendet nur ATI; keine BMW-Steuergeräteerkennung.")
         prompt.setWordWrap(True)
         box.addWidget(prompt)
         row=QHBoxLayout()
@@ -307,6 +325,9 @@ class Reader(QDialog):
         self.rate.addItems(["Baud wählen","38400","9600","115200"])
         self.read=QPushButton("Einmal lesen")
         for v in (self.port,self.refresh,self.rate,self.probe,self.read):row.addWidget(v)
+        self.auto=QPushButton("Adapter automatisch suchen · sendet nur ATI an jeden Port")
+        self.auto.clicked.connect(self.auto_detect)
+        box.addWidget(self.auto)
         self.service=QComboBox()
         for title,key in [("Messwerte   /   Kühlmittel, Drehzahl, Tempo","01"),("KM Car Info   /   Live-Messwerte, nur lesen","carinfo"),("Freeze-Frame   /   Werte beim Fehler, Mode 02","freeze"),("Kalibrierungskennung   /   CALID","0904"),("Prüfwert   /   CVN","0906"),("Steuergerätename   /   ECU","090A"),("Gespeicherte OBD-Fehler lesen   /   03","03"),("FIN lokal anzeigen   /   kein Export","0902")]:
             self.service.addItem(title,key)
@@ -338,6 +359,7 @@ class Reader(QDialog):
         ready=not self.busy and self.port.currentIndex()>0 and self.rate.currentIndex()>0 and self.confirm.isChecked()
         self.read.setEnabled(ready)
         self.probe.setEnabled(ready)
+        self.auto.setEnabled(not self.busy and self.port.count()>1)
     def refresh_ports(self):
         if self.busy:return
         self.port.clear()
@@ -390,11 +412,53 @@ class Reader(QDialog):
         if self.busy:return
         from .dpf_panel import Journal
         Journal(self).exec()
+    def auto_detect(self):
+        if self.busy:return
+        if self.port.count()<=1:
+            self.reset()
+            self.view.setPlainText("Kein serieller Port erkannt. Adapter anschließen und Ports aktualisieren.")
+            return
+        self.busy=True
+        self.reset()
+        controls=(self.port,self.rate,self.refresh,self.probe,self.read,self.file,
+                  self.confirm,self.service,self.lookup,self.journal,self.auto)
+        for control in controls:control.setEnabled(False)
+        self.status.setText("Adapter suchen · nur ATI · bis alle Ports geprüft sind")
+        self.view.setPlainText("Adapter automatisch suchen · sendet nur ATI an jeden Port · bitte warten …")
+        loop=QEventLoop()
+        timer=QTimer()
+        try:
+            available=[self.port.itemText(i) for i in range(1,self.port.count())]
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                task=pool.submit(discover,available)
+                timer.timeout.connect(lambda:loop.quit() if task.done() else None)
+                timer.start(30)
+                if not task.done():loop.exec()
+                found=task.result()
+            from .obd_adapter import report_line
+            if found:
+                port,baud,_=found
+                index=self.port.findText(port)
+                if index>=0:self.port.setCurrentIndex(index)
+                index=self.rate.findText(baud)
+                if index>=0:self.rate.setCurrentIndex(index)
+                self.view.setPlainText(report_line(found)+
+                    "\nPort und Baudrate sind gesetzt. Zum Lesen Haken setzen und „Einmal lesen“.")
+            else:
+                self.view.setPlainText(report_line(None))
+        except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):
+            self.view.setPlainText("Suche fehlgeschlagen. Adapter, Treiber und Baudrate prüfen.")
+        finally:
+            timer.stop()
+            self.busy=False
+            for control in controls:control.setEnabled(True)
+            self.status.setText("Nicht verbunden")
+            self.enable()
     def run(self,adapter_only=False):
         if self.busy or not self.read.isEnabled():return
         self.busy=True
         self.reset()
-        controls=(self.port,self.rate,self.refresh,self.file,self.confirm,self.service,self.lookup,self.journal)
+        controls=(self.port,self.rate,self.refresh,self.file,self.confirm,self.service,self.lookup,self.journal,self.auto)
         for control in controls:control.setEnabled(False)
         self.view.clear()
         self.status.setText("Adapter prüfen …" if adapter_only else "Adapter und OBD-II prüfen · bis 19 Sekunden")
