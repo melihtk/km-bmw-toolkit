@@ -6,9 +6,13 @@ from .brand import STYLE,label
 
 METHODS={
     "file":("Offline · ECU-Datei","Eine eigene Originaldatei oder eine autorisierte Kopie lokal prüfen. Dafür brauchst du keinen Adapter."),
-    "elm":("ELM327 · OBD-II","Serieller COM-Port unter Windows. Adapterkennung und einzelne OBD-Werte lesen. Das Fahrzeug muss die gewählte Abfrage unterstützen. Keine vollständige Firmware."),
+    "elm":("ELM327 / vLinker · serieller COM-Port","Nur bei bestätigtem ELM-Modus, bekanntem COM-Port und korrekter Baudrate. Zuerst Adapter prüfen. Keine universelle vLinker-Freigabe."),
+    "carly":("Carly · Bericht","Kein direkter Carly-Treiber. Aus dem eigenen Carly-Bericht standardisierte P-, B-, C- oder U-Codes einzeln übernehmen. Interne Hexcodes bleiben offen."),
+    "opcom":("Opel OP-COM · Bericht","Im Originalprogramm Fehler als Text speichern. Im Dashboard OP-COM wählen. Kein direkter Zugriff auf die OP-COM-Hardware."),
+    "vag":("VW / Audi · VCDS-Bericht","Auto-Scan als Text einlesen. Nur erkannte Adressblöcke und standardisierte Codezeilen werden ausgewertet."),
+    "ble":("vLinker · BLE oder WLAN ohne COM-Port","Kein direkter BLE- oder WLAN-Transport. Berichte lokal auswerten. Nur bei dokumentiertem virtuellem COM-Port mit ELM-Modus den seriellen Weg verwenden."),
     "enet":("BMW ENET","Eine Ethernet-Schnittstelle am PC belegt weder ein ENET-Kabel noch ein Fahrzeug. Direkter FIN-Abgleich an einer bekannten Gateway-IP. Keine ECU-Sitzung."),
-    "kcan":("BMW K+DCAN","Ein USB-Treiber kann einen COM-Port bereitstellen. Der BMW-Protokolltreiber fehlt in dieser Version. Diesen Anschluss nicht als ELM327 verwenden."),
+    "kcan":("BMW K+DCAN","K-CAN im Fahrzeug ist nicht das K+DCAN-Diagnosekabel. Ein USB-Treiber kann einen COM-Port bereitstellen. Der BMW-Protokolltreiber fehlt in dieser Version. Diesen Anschluss nicht als ELM327 verwenden."),
     "icom":("BMW ICOM","ICOM nutzt eine eigene Schnittstelle über LAN. Die PC-Prüfung erkennt keine ICOM-Geräte. Diese Version enthält keinen ICOM-Client."),
     "j2534":("J2534 · Pass-Thru","Windows kann registrierte Pass-Thru-Treiber auflisten. Die Registrierung bestätigt keine angeschlossene Hardware. Keine Treiber-DLL wird geladen."),
     "external":("Externes Lesegerät","Für ein vollständiges Original sind je nach ECU ein freigegebenes Lesegerät und ein passendes Verfahren nötig. Nur die bereits ausgelesene Datei importieren. Kein direkter Gerätezugriff.")
@@ -72,6 +76,9 @@ class Connections(QDialog):
         self.bmw=QPushButton()
         self.bmw.clicked.connect(self.identify)
         row.addWidget(self.bmw)
+        self.report=QPushButton("KM-Diagnose öffnen")
+        self.report.clicked.connect(self.accept)
+        row.addWidget(self.report)
         row.addStretch()
         done=QPushButton("Schließen")
         done.clicked.connect(self.reject)
@@ -89,10 +96,12 @@ class Connections(QDialog):
         self.bmw.setText("Gateway-FIN prüfen" if k=="enet" else "EdiabasTest importieren")
         self.help.setText(METHODS[k][1])
         local=k in ("file","external")
-        self.check.setVisible(not local)
+        reports=k in ("carly","opcom","vag","ble")
+        self.report.setVisible(reports)
+        self.check.setVisible(not local and not reports)
         self.go.setVisible(local or k=="elm")
         self.go.setText("Original öffnen" if local else "OBD-Abfrage wählen")
-        self.result.setPlainText("Nur lokale Dateien. Keine Cloud-Verarbeitung." if local else
+        self.result.setPlainText("Nur Berichtimport. Kein Port wird geöffnet." if reports else "Nur lokale Dateien. Keine Cloud-Verarbeitung." if local else
             "Noch nicht geprüft. „PC prüfen“ liest lokale Einträge, ohne einen Port zu öffnen oder das Netzwerk abzusuchen.")
 
     def detect(self):

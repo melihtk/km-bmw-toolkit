@@ -1,1 +1,2 @@
 tests/fixtures/demo.txt -text whitespace=cr-at-eol
+KM-Diagnose.html text eol=lf

@@ -31,16 +31,17 @@ SIGNALS={
        ("interval","Regenerationsintervall","km"),("regeneration","Regenerationsstatus","status")]}
 UNITS={key:unit for group in SIGNALS.values() for key,_,unit in group}
 PINS=frozenset()
-FIRMWARE={"NBTevo_D15252I","NBTevo_E15351B","NBTevo_E15413A","NBTevo_E16202A","NBTevo_E16382A"}
+FIRMWARE={"NBTevo_D15252I","NBTevo_E15351B","NBTevo_E15413A","NBTevo_E15501A","NBTevo_E16202A","NBTevo_E16382A","NBTevo_E17235A"}
 
 def evidence(hu,fw,module):
     if not hu:return "Familie und vollständigen Softwarestand am Gerät ablesen."
     if fw and not re.fullmatch(r"[a-zA-Z0-9_.-]{3,64}",fw):return "Ungültige Firmwarekennung."
     if fw.lower().startswith("nbtevo_") and hu not in ("EVO4","EVO56"):
         return "Widerspruch · Evo-Kennung passt nicht zur Auswahl."
+    fw=next((v for v in FIRMWARE if v.casefold()==fw.casefold()),fw)
     if fw in FIRMWARE and hu!="EVO4":return "Widerspruch · dokumentierter ID4-Softwarestand."
     if hu=="EVO4" and module=="carplay" and fw in FIRMWARE:
-        note="F31 316d · 6WA · CarPlay per USB dokumentiert. F22 B140 / 2 GB ungeprüft." if fw=="NBTevo_E16382A" else "Fahrzeugvariante ungeprüft."
+        note="USB-Berichte für F31 und F23, gemischte Ergebnisse im F30. F22 B140 / 2 GB ungeprüft." if fw=="NBTevo_E16382A" else "Fahrzeugvariante ungeprüft."
         return "Cars Done · Firmware gelistet. "+note+" Kein BMW-ID6-Upgrade. Keine KM-Freigabe."
     if hu=="NBT":return "myNBT betrifft Classic / NEXT. Kein eigener geprüfter Firmware- und App-Nachweis."
     if hu=="CIC":return "CIC erfordert ein eigenes Paket. Keine NBT-Apps zuordnen."

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.3.0-rc14 · Diagnose und CarPlay-Prüfung
+
+- Eigenständig nutzbare HTML-Datei sowie Einbindung in den bisherigen Qt-Desktop. Die Modellauswahl wird als öffentlicher Index übergeben.
+- Lokale Berichte, OBD-Fehlerhinweise, einzelne serielle Leseabfragen mit festen Kommandos, Adapterauswahl und Messkurvenvergleich.
+- Getrennte Headunit-Prüfung, aktuelle Evo-ID4-Referenzen und erste Swift-Quelldateien für ein Widget mit datierten Importwerten. Kein Apple-Build.
+- [Testbericht, Grenzen und Quellen](docs/RC14.md). Keine signierte Windows-Auslieferung oder Fahrzeugprogrammierung.
+
 ## 2.3.0-rc13 · KM Fahrzeug-Toolkit
 
 **Developer Beta · Quellcode.** Das bestehende Projekt öffnet jetzt das herstellerübergreifende Modellverzeichnis. Repository, Windows-Paketkennung und persönliche Bestände bleiben erhalten.

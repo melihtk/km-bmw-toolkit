@@ -1,8 +1,8 @@
-![KM MOTOREN · Fahrzeug-Toolkit · RC13](docs/images/km.svg)
+![KM MOTOREN · Fahrzeug-Toolkit · RC14](docs/images/km.svg)
 
-# KM Fahrzeug-Toolkit · 2.3.0-rc13
+# KM Fahrzeug-Toolkit · 2.3.0-rc14
 
-**Community Developer Beta** · Quellcode / Source only · Windows x64 · CPython 3.12 · Qt 6.8.3
+**Entwicklerzweig** · Lokales Dashboard ohne Installation · Desktop-Quellcode · Windows x64
 
 [Deutsch](#deutsch) · [English](#english) · [Installation](#windows) · [Bilder](#screenshots) · [Datenquellen](docs/RC13.md) · [Mitmachen](CONTRIBUTING.md) · [Fehler melden](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
@@ -10,14 +10,27 @@
 |---:|---:|---:|---:|
 | 142 | 2.377 | 4.642 | 16 Einträge für 4 Marken |
 
-![RC13 im Modellverzeichnis mit Markenauswahl, Baujahr, Suche und getrenntem Verbindungsstatus](docs/images/rc13-home.png)
+![RC14 mit der neuen KM-Diagnose und der Auswahl VW Scirocco im Modellverzeichnis](docs/images/rc14-home.png)
 
-## Download & Prüfstand / Download & validation
+## Download & Schnellstart
 
-- [RC13-Quellcode (ZIP, fester Stand)](https://github.com/melihtk/km-bmw-toolkit/archive/8f2c42afa00fade07a541aba3c1d2c9e556b980c.zip) · [Änderungen / Changes](CHANGELOG.md) · [GitHub Releases](https://github.com/melihtk/km-bmw-toolkit/releases)
-- Der ZIP-Download enthält Quellcode, keinen Windows-Installer. / This archive contains source code, not a Windows installer.
-- RC13: 41 gezielte Linux-Tests und Desktop-Start dokumentiert. Gesamtsuite, Windows-Installation, Hardwaretest und Signatur stehen aus. / 41 targeted Linux tests and desktop launch documented; full regression, Windows installation, hardware validation and signing remain pending.
-- [Windows-Dateidialog: offener Community-Test #1 (RC12)](https://github.com/melihtk/km-bmw-toolkit/issues/1). Bitte die getestete Revision nennen. / Please report the tested revision.
+**[RC14 als ZIP laden](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc14.zip)** · [Datei auf GitHub](KM-Diagnose.html) · [Anleitung und Prüfbericht](docs/RC14.md)
+
+1. ZIP entpacken und **KM-Diagnose.html** im Projektordner doppelklicken. Das lokale Dashboard läuft ohne Python, ChatGPT, Konto oder Abo. GitHub zeigt beim Anklicken der HTML-Datei nur den Quelltext.
+2. Unter **Bericht** eine Textdatei auswählen oder einzelne standardisierte Fehlercodes einfügen. Für einen Offline-Test reicht die synthetische Eingabe `P0401`. Weitere [Testdaten und Formate](docs/RC14.md#datenformate).
+3. Unter **Adapter** den passenden Zugangsweg prüfen. Für **CarPlay** Marke, Modell und gegebenenfalls Headunit auswählen. **Prüfstand** vergleicht eigene Drehmomentreihen.
+
+| Werkzeug | Funktion in RC14 | Grenze |
+|---|---|---|
+| Bericht | VCDS- und OP-COM-Textauszüge, Codezeilen, KM-Inventur, Messwerte, PDF über Drucken, erneuter JSON-Import | Nur erkannte Formate und belegte Felder |
+| Serieller ELM327 / vLinker | Einzelabfrage für bis zu 14 unterstützte Messgrößen, Mode 03 oder Mode 09 | Web Serial und kompatibler Anschluss erforderlich. Hardwareabnahme offen |
+| Carly, OP-COM, VCDS | Hilfe zur Auswahl und Offline-Auswertung | Kein direkter Spezialtreiber |
+| CarPlay | 18 Modellhinweise, getrennte BMW-Headunits, Softwareabgleich | Kein ID6-Flash, keine Aktivierung oder Installation |
+| [WidgetKit](native/CarPlayWidget/README.md) | iPhone-Quelltext für eine einzelne datierte Berichtsangabe | Kein geprüfter Apple-Build, keine Liveanzeige |
+
+![Dialog zur Auswahl des Verbindungswegs mit ELM327 und seriellem vLinker](docs/images/rc14-adapter.png)
+
+**Status** · 49 gezielte Python-/Qt-Prüfungen und 22 JavaScript-Prüfungen bestanden. Serielle Antworten und Browser-Elemente wurden im Test nachgebildet. Der Windows-Installer, eine echte Adapterverbindung, vollständige Regression und iPhone-Abnahme stehen aus. Keine produktive Fahrzeugfreigabe. Der Hauptzweig bleibt unverändert.
 
 ## Deutsch
 
@@ -51,18 +64,23 @@ Teste die Beta offline mit synthetischen Eingaben. Lass das Fahrzeug getrennt. E
 
 ## English
 
+**[Download the RC14 branch ZIP](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc14.zip)**, extract it, and open **KM-Diagnose.html** locally in a desktop browser. The dashboard works offline without Python, an account or AI. It handles selected VCDS and OP-COM text records, standard trouble codes and KM reports. The serial reader requires a supported Web Serial browser and an explicitly selected ELM-compatible serial port. No car or adapter was tested. The separate iPhone widget source requires Xcode and signing. There is no native CarPlay installation or universal ECU support.
+
+
 The existing KM BMW Toolkit now opens on a multi-make vehicle index. Search 142 makes, 2,377 distinct make/model combinations and 4,642 generation records. **Fahrzeug eingeben** adds an unlisted vehicle for the current session. Select **Vergleichen** to compare two local files. **OBD-Daten auswerten** decodes eight standard Mode 01 signals from pasted, single-source responses. The interface is in German.
 
 Model coverage is independent of diagnostic support. Only nine generation records link to the 16 existing ECU catalogue entries across four makes. For an offline test, search for `VW Golf`, select **Mk6 (Type 5K)** and open **ECU-Hinweise**. Try the [synthetic OBD fixture](docs/RC13.md#obd-ii) or compare two text files. BMW iDrive tools remain available. No vehicle, firmware access or subscription is required for these tests.
 
-Keep vehicles disconnected during beta testing. Hardware support and Windows distribution remain unverified for RC13. No signed binaries or stable auto-update are offered. Please [report reproducible issues](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose) or [contribute a test](CONTRIBUTING.md) with public evidence and synthetic inputs only.
+Keep vehicles disconnected during beta testing. Hardware support and Windows distribution remain unverified for RC14. No signed binaries or stable auto-update are offered. Please [report reproducible issues](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose) or [contribute a test](CONTRIBUTING.md) with public evidence and synthetic inputs only.
 
 ## Windows
+
+Nur für den vollständigen Qt-Desktop. Für das lokale HTML-Dashboard ist keine Python-Installation erforderlich.
 
 Windows 10/11 x64 · CPython 3.12 x64 · PowerShell · Git. In einem frischen Ordner ausführen. Run in a fresh directory. If using GitHub’s source archive, open its extracted project directory and skip the first two commands.
 
 ```powershell
-git clone https://github.com/melihtk/km-bmw-toolkit.git
+git clone --branch rc14 --single-branch https://github.com/melihtk/km-bmw-toolkit.git
 cd km-bmw-toolkit
 py -3.12 -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
@@ -73,11 +91,11 @@ $py = ".\.venv\Scripts\python.exe"
 
 ### Tests
 
-Die erste Testgruppe prüft gezielt die Erweiterungen in RC13. The final command runs the complete regression suite.
+Die erste Testgruppe prüft gezielt die Erweiterungen in RC14. The final command runs the complete regression suite.
 
 ```powershell
 & $py -m kmtoolkit desktop --smoke-test
-& $py -m unittest discover -s tests -p "test_rc13.py" -v
+& $py -m unittest discover -s tests -p "test_rc14.py" -v
 & $py -m unittest discover -s tests -v
 ```
 
@@ -92,7 +110,7 @@ Nur für Entwickler in einer separaten Windows-Testumgebung. PyInstaller ist ein
 & $py windows/build.py
 ```
 
-Ausgabe unter `out/2.3.0-rc13/`. Nur lokal prüfen. Bei Sicherheitswarnungen abbrechen. Keep Windows protections enabled. Do not redistribute unsigned builds.
+Ausgabe unter `out/2.3.0-rc14/`. Nur lokal prüfen. Bei Sicherheitswarnungen abbrechen. Keep Windows protections enabled. Do not redistribute unsigned builds.
 
 ### Linux x64
 

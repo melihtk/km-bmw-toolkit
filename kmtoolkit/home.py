@@ -86,6 +86,11 @@ class Home(QStackedWidget):
         self.method_label=label("Offline · ECU-Datei","caption",True)
         self.apps_btn=QPushButton("iDrive-Apps")
         self.apps_btn.clicked.connect(self.show_apps)
+        self.workshop=QPushButton("KM-Diagnose")
+        self.workshop.setObjectName("main")
+        self.workshop.clicked.connect(self.open_workshop)
+        strip.addWidget(self.workshop)
+        strip.addSpacing(8)
         strip.addWidget(self.apps_btn)
         strip.addSpacing(12)
         strip.addWidget(self.method_label,2)
@@ -267,6 +272,15 @@ class Home(QStackedWidget):
         stack.addWidget(scroll)
         self.addWidget(tech)
 
+    def open_workshop(self):
+        from .workshop import launch
+        if self.reading:
+            self.method_label.setText("Zuerst die OBD-Abfrage abschließen.")
+        elif launch(self.chosen):
+            self.method_label.setText("Dashboard extern geöffnet · Adapter nur in einem Fenster nutzen.")
+        else:
+            self.method_label.setText("Dashboard nicht verfügbar. Originalpaket und Standardbrowser prüfen.")
+
     def open_updates(self):
         dlg=Updates(self)
         if not blocked(self):dlg.start("check")
@@ -289,6 +303,7 @@ class Home(QStackedWidget):
         if not proceed:return
         if self.method=="elm":self.reader("connect")
         elif self.method in ("file","external"):self.files("single")
+        elif self.method in ("carly","opcom","vag","ble"):self.open_workshop()
 
     def advanced(self):
         self.setCurrentIndex(1)
