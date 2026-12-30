@@ -101,6 +101,19 @@ class Screen(unittest.TestCase):
         d.poll()
 
     def test_passive_open_narrow_desktop_and_no_link(self):
+        from PySide6.QtWidgets import QWidget
+        # The hosted Windows desktop can be only 1024 px wide. Exercise its
+        # actual top-level window first, then both layouts on a child surface.
+        self.home.resize(855, 590)
+        self.app.processEvents()
+        self.assertEqual(self.home.width(), 855)
+        self.assertEqual(self.home.grid_width, 4)
+        frame = QWidget()
+        frame.resize(855, 590)
+        self.addCleanup(frame.deleteLater)
+        self.home.setParent(frame)
+        self.home.show()
+        frame.show()
         for size in ((855, 590), (1240, 790)):
             self.home.resize(*size)
             self.app.processEvents()

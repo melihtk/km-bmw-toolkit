@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from unittest.mock import patch
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 from PySide6.QtGui import QRawFont
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +18,7 @@ from kmtoolkit.ecu_scan_ui import EcuScan
 def capture(window, name):
     window.show()
     app.processEvents()
+    print("Qt capture", name, window.width(), window.height())
     if not window.grab().save(str(out / (name + ".png"))):
         raise RuntimeError("Capture failed")
 
@@ -28,7 +29,11 @@ if __name__ == "__main__":
     out = ROOT / "out" / "preview"
     out.mkdir(parents=True, exist_ok=True)
     with patch.object(bmw, "cards", return_value={}):
+        surface = QWidget()
+        surface.resize(855, 590)
+        surface.show()
         home = Home(Manager())
+        home.setParent(surface)
         home.resize(1240, 805)
         capture(home, "rc19-home")
         raw = QRawFont.fromFont(home.link.head.font())
@@ -42,3 +47,4 @@ if __name__ == "__main__":
             capture(dialog, page)
             dialog.close()
         home.close()
+        surface.close()
