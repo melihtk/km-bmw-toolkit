@@ -1,6 +1,6 @@
 import unittest
 
-from kmtoolkit.car_info import decode, request, SENSORS, snapshot, report_lines, requests
+from kmtoolkit.car_info import decode, request, SENSORS, snapshot, report_lines, requests, consumption
 
 
 class CarInfoTests(unittest.TestCase):
@@ -21,6 +21,7 @@ class CarInfoTests(unittest.TestCase):
             0x11: ("41 11 33", "throttle", 20.0),
             0x10: ("41 10 1A F8", "air", 69.0),
             0x42: ("41 42 39 D0", "voltage", 14.8),
+            0x5E: ("41 5E 00 10", "fuel_rate", 0.8),
         }
         for pid, (reply, key, expected) in cases.items():
             out = decode(pid, reply)
@@ -70,6 +71,13 @@ class CarInfoTests(unittest.TestCase):
         for bad in ({}, {"09FF": "41 05 5A"}, "41 05 5A", None):
             with self.assertRaises(ValueError):
                 snapshot(bad)
+
+    def test_consumption_from_rate_and_speed(self):
+        self.assertEqual(consumption(5.0, 100), 5.0)       # 5 L/h at 100 km/h -> 5 L/100km
+        self.assertEqual(consumption(6.0, 60), 10.0)
+        self.assertIsNone(consumption(0.8, 0))             # standing -> no meaningful value
+        self.assertIsNone(consumption(None, 50))
+        self.assertIsNone(consumption(5.0, None))
 
     def test_report_lines_format(self):
         report = snapshot({"0105": "41 05 5A", "010D": "zzz"})

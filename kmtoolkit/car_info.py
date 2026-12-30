@@ -36,6 +36,7 @@ _FORMULA = {
     "throttle": lambda a, b: a * 100 / 255,
     "voltage": lambda a, b: (256 * a + b) / 1000,
     "oil": lambda a, b: a - 40,
+    "fuel_rate": lambda a, b: (256 * a + b) / 20,
 }
 
 SENSORS = {
@@ -49,7 +50,16 @@ SENSORS = {
     0x11: Sensor("throttle", "Drosselklappe", "%", 1),
     0x42: Sensor("voltage", "Steuergerätspannung", "V", 2, 1),
     0x5C: Sensor("oil", "Motoröl", "°C", 1),
+    0x5E: Sensor("fuel_rate", "Kraftstoffrate", "L/h", 2, 1),
 }
+
+
+def consumption(fuel_rate, speed):
+    """Momentaner Verbrauch in L/100 km aus Kraftstoffrate (L/h) und Tempo (km/h).
+    None, wenn das Auto steht oder ein Wert fehlt — rein rechnerisch, nichts wird gelesen."""
+    if fuel_rate is None or speed is None or speed <= 0:
+        return None
+    return round(fuel_rate / speed * 100, 1)
 
 
 def request(pid):
