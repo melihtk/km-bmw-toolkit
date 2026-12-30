@@ -44,15 +44,25 @@ def payload(log_text=None):
     }
 
 
-def export(destination, log_path=None):
-    """Write a new self-contained KM DPF head-unit page. Never overwrites a file;
-    needs a .html name. With no log it writes an honest empty page."""
+def _write(destination, data):
+    """Write one self-contained page. Never overwrites a file; needs a .html name."""
     destination = Path(destination)
     if destination.suffix.lower() != ".html":
         raise ValueError("Bitte einen neuen Dateinamen mit .html wählen.")
-    log_text = Path(log_path).read_text(encoding="utf-8") if log_path is not None else None
-    data = json.dumps(payload(log_text), ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
+    body = json.dumps(data, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
     template = (Path(__file__).parent / "assets" / "dpf_dashboard.html").read_text(encoding="utf-8")
-    page = template.replace("%%KM_DATA%%", data)
     with destination.open("x", encoding="utf-8", newline="\n") as target:
-        target.write(page)
+        target.write(template.replace("%%KM_DATA%%", body))
+
+
+def export(destination, log_path=None):
+    """Write a KM DPF head-unit page from a saved KM-DPF-log file (or an honest
+    empty page with no log)."""
+    log_text = Path(log_path).read_text(encoding="utf-8") if log_path is not None else None
+    _write(destination, payload(log_text))
+
+
+def export_entries(destination, entries):
+    """Write a KM DPF head-unit page straight from in-memory observations, as the
+    journal dialog holds them. Each entry is still re-validated through dpf_log."""
+    _write(destination, payload(dpf_log.dumps(entries)))

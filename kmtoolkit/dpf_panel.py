@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout,
                                QLineEdit, QPushButton, QPlainTextEdit, QFileDialog)
 from PySide6.QtGui import QDoubleValidator
 
-from . import dpf_log, brand
+from . import dpf_log, dpf_dashboard, brand
 
 
 class Journal(QDialog):
@@ -16,7 +16,7 @@ class Journal(QDialog):
         super().__init__(parent)
         self.setWindowTitle("KM · DPF-Beobachtungen")
         self.setStyleSheet(brand.STYLE)
-        self.setMinimumWidth(460)
+        self.setMinimumWidth(520)
         self.entries = []
         self.path = None
 
@@ -44,7 +44,7 @@ class Journal(QDialog):
         root.addWidget(self.note)
 
         row = QHBoxLayout()
-        self.add = QPushButton("Beobachtung hinzufügen")
+        self.add = QPushButton("Hinzufügen")
         self.add.setObjectName("main")
         self.add.clicked.connect(self.record)
         self.openf = QPushButton("DPF-Log öffnen")
@@ -55,6 +55,11 @@ class Journal(QDialog):
         for b in (self.add, self.openf, self.savef):
             row.addWidget(b)
         root.addLayout(row)
+
+        self.html = QPushButton("Als Head-Unit-Seite exportieren (HTML)")
+        self.html.setEnabled(False)
+        self.html.clicked.connect(self.export_page)
+        root.addWidget(self.html)
 
         self.view = QPlainTextEdit()
         self.view.setReadOnly(True)
@@ -77,6 +82,7 @@ class Journal(QDialog):
             return
         self.entries.append(obs)
         self.savef.setEnabled(True)
+        self.html.setEnabled(True)
         self._render()
         for edit in self.inputs.values():
             edit.clear()
@@ -103,6 +109,7 @@ class Journal(QDialog):
             return
         self.path = path
         self.savef.setEnabled(True)
+        self.html.setEnabled(True)
         self._render()
 
     def save(self):
@@ -118,3 +125,21 @@ class Journal(QDialog):
             return
         self.path = path
         self.view.appendPlainText("\nGespeichert: " + path)
+
+    def export_page(self):
+        if not self.entries:
+            self.view.setPlainText("Noch keine Beobachtungen. Erst Werte hinzufügen oder ein DPF-Log öffnen.")
+            return
+        path = QFileDialog.getSaveFileName(
+            self, "KM DPF-Head-Unit-Seite speichern", "KM-DPF-Headunit.html", "HTML (*.html)")[0]
+        if not path:
+            return
+        try:
+            dpf_dashboard.export_entries(path, self.entries)
+        except FileExistsError:
+            self.view.appendPlainText("\nDatei existiert. Neuen Namen wählen.")
+            return
+        except (OSError, ValueError) as error:
+            self.view.appendPlainText("\nExport fehlgeschlagen: %s" % error)
+            return
+        self.view.appendPlainText("\nHead-Unit-Seite gespeichert: " + path)
