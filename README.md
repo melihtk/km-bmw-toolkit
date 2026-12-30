@@ -3,7 +3,7 @@
 # KM Fahrzeug-Toolkit · Professional Workshop Edition
 
 **2.3.0-rc17 · Windows x64 · Entwicklerfassung**
-[KM Drive · Anleitung und Grenzen](docs/RC17.md) · [Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc17) · [Handbuch DE/EN](docs/RC16.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc17.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
+[Prüfbericht und SHA-256](docs/RC17-Pruefbericht.md) · [KM Drive · Anleitung und Grenzen](docs/RC17.md) · [Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc17) · [Handbuch DE/EN](docs/RC16.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc17.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
 ![KM Drive im echten Qt-Fenster mit gekennzeichneten synthetischen Testdaten](docs/images/rc17-drive.png)
 
@@ -11,7 +11,7 @@
 
 **KM Drive** · Unter **Werkstatt → KM Drive** eine abgeschlossene Messung oder eine lokale Datei öffnen. Messwerte sind nach Antrieb, Luft und Druck sowie Partikelfilter geordnet. Die Host-Vorschau ist vom [C++-Entwicklungspaket](native/km_drive/) getrennt. Keine Headunit-Installation oder Fahrzeugfreigabe.
 
-Nur erfolgreich geprüfte Builds werden für einen Tag bereitgestellt. Für den temporären Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
+**[Windows-Testpaket laden](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52764137331/artifacts/18246174430)** · verfügbar bis 31.12.2026 um 14:56 Uhr MEZ. Im entpackten Ordner **2.3.0-rc17** liegen Setup und Portable-ZIP. [Windows-Lauf](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52764137331) · 241 bestanden, zwei übersprungen. Nur erfolgreich geprüfte Builds werden für einen Tag bereitgestellt. Für den temporären Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
 
 ZIP vollständig entpacken und Prüfsummen vergleichen. Für die Installation die Setup-EXE wählen. Die portable Ausgabe nach vollständigem Entpacken mit **KM-BMW-Toolkit.exe** starten. Kein Browser, Python, Terminal oder Abo im Betrieb. Zur Deinstallation dasselbe Setup erneut öffnen. [Setup, Rückweg und Prüfgrenzen](docs/RC16.md)
 
