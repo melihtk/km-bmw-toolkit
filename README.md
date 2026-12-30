@@ -12,6 +12,13 @@
 
 ![RC13 im Modellverzeichnis mit Markenauswahl, Baujahr, Suche und getrenntem Verbindungsstatus](docs/images/rc13-home.png)
 
+## Download & Prüfstand / Download & validation
+
+- [RC13-Quellcode (ZIP, fester Stand)](https://github.com/melihtk/km-bmw-toolkit/archive/8f2c42afa00fade07a541aba3c1d2c9e556b980c.zip) · [Änderungen / Changes](CHANGELOG.md) · [GitHub Releases](https://github.com/melihtk/km-bmw-toolkit/releases)
+- Der ZIP-Download enthält Quellcode, keinen Windows-Installer. / This archive contains source code, not a Windows installer.
+- RC13: 41 gezielte Linux-Tests und Desktop-Start dokumentiert. Gesamtsuite, Windows-Installation, Hardwaretest und Signatur stehen aus. / 41 targeted Linux tests and desktop launch documented; full regression, Windows installation, hardware validation and signing remain pending.
+- [Windows-Dateidialog: offener Community-Test #1 (RC12)](https://github.com/melihtk/km-bmw-toolkit/issues/1). Bitte die getestete Revision nennen. / Please report the tested revision.
+
 ## Deutsch
 
 Wähle ein Fahrzeug, prüfe eigene Dateien oder werte vorhandene OBD-II-Antworten aus. Das bisherige KM BMW Toolkit läuft im selben Projekt weiter. Die BMW-Werkzeuge findest du über **iDrive-Apps** und **Werkzeuge**.
