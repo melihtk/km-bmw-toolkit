@@ -354,6 +354,10 @@ class Reader(QDialog):
         self.save=QPushButton("Einzelmessung als JSON speichern")
         self.save.clicked.connect(self.export)
         box.addWidget(self.save)
+        self.hupage=QPushButton("Als Head-Unit-Seite exportieren · HTML")
+        self.hupage.setEnabled(False)
+        self.hupage.clicked.connect(self.export_hu)
+        box.addWidget(self.hupage)
         self.reset()
     def enable(self):
         ready=not self.busy and self.port.currentIndex()>0 and self.rate.currentIndex()>0 and self.confirm.isChecked()
@@ -382,9 +386,30 @@ class Reader(QDialog):
             self.view.appendPlainText("Datei existiert. Neuen Namen wählen.")
         except OSError:
             self.view.appendPlainText("Speichern fehlgeschlagen. Datei prüfen.")
+    def _hu_supported(self):
+        r=self.report
+        return bool(r) and (r.get("schema")=="km.carinfo.snapshot/1"
+                            or (r.get("schema")=="km.obd.read/1" and r.get("request")=="03"))
+    def export_hu(self):
+        if self.busy or not self._hu_supported():return
+        from . import hu_report
+        carinfo=self.report.get("schema")=="km.carinfo.snapshot/1"
+        start="KM-Headunit-CarInfo.html" if carinfo else "KM-Headunit-Fehler.html"
+        path=QFileDialog.getSaveFileName(self,"KM Head-Unit-Seite speichern",start,"HTML (*.html)")[0]
+        if not path:return
+        try:
+            hu_report.export_from_report(path,self.report)
+        except FileExistsError:
+            self.view.appendPlainText("\nDatei existiert. Neuen Namen wählen.")
+            return
+        except (OSError,ValueError) as error:
+            self.view.appendPlainText("\nExport fehlgeschlagen: %s"%error)
+            return
+        self.view.appendPlainText("\nHead-Unit-Seite gespeichert: "+path)
     def reset(self):
         self.report=None
         self.save.setEnabled(False)
+        self.hupage.setEnabled(False)
         self.confirm.setChecked(False)
         self.enable()
         self.status.setText("Nicht verbunden")
@@ -528,3 +553,4 @@ class Reader(QDialog):
             for control in controls:control.setEnabled(True)
             self.status.setText("Nicht verbunden")
             self.enable()
+            self.hupage.setEnabled(self._hu_supported())
