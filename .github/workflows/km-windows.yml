@@ -66,7 +66,7 @@ jobs:
           Get-Content out/*/SHA256SUMS
           'verified=true' >> $env:GITHUB_OUTPUT
       - name: Temporary unsigned Windows test packages
-        if: steps.package.outputs.verified == 'true'
+        if: steps.package.outputs.verified == 'true' && !contains(github.event.head_commit.message, '[no artifact]')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: KM-RC18-Windows-x64-TEST
@@ -95,6 +95,9 @@ jobs:
       - name: Check native arm64 toolchain
         run: |
           test "$(uname -m)" = arm64
+          # The platform temp alias /var is a symlink. Keep rejection of linked user paths.
+          mkdir -m 700 "$RUNNER_TEMP/km-files"
+          echo "TMPDIR=$(cd "$RUNNER_TEMP/km-files" && pwd -P)" >> "$GITHUB_ENV"
           python -m venv "$RUNNER_TEMP/km-venv"
           echo "$RUNNER_TEMP/km-venv/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
@@ -105,6 +108,7 @@ jobs:
           openssl version
       - name: Check Qt desktop and ENET workflow
         run: |
+          python -m kmtoolkit doctor
           python -m kmtoolkit desktop --smoke-test
           python -m unittest discover -s tests -p "test_rc18*.py" -v
       - name: Build, unpack and smoke-test local app without publishing

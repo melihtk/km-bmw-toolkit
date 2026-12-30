@@ -11,14 +11,15 @@ PIN = "6.8.3"
 def runtime():
     arch = platform.machine().lower()
     return (sys.implementation.name == "cpython" and (3,10) <= sys.version_info[:2] <= (3,13)
-            and struct.calcsize("P") == 8 and arch in {"x86_64", "amd64"})
+            and struct.calcsize("P") == 8
+            and (arch in {"x86_64", "amd64"} or (sys.platform == "darwin" and arch == "arm64")))
 
 
 def check():
     print(f"System: {platform.system()} {platform.machine()} | CPython: {platform.python_version()}")
     print(f"Interpreter: {sys.executable}")
     if not runtime():
-        print("Erforderlich: CPython 3.10 bis 3.13, x64.")
+        print("Erforderlich: CPython 3.10 bis 3.13, x64 oder macOS arm64.")
         return 2
     ok = True
     for package in ("PySide6-Essentials", "shiboken6"):
@@ -33,10 +34,11 @@ def check():
     try:
         from PySide6 import QtWidgets, QtCore
         print("Qt:", QtCore.qVersion())
-        if sys.platform == "win32":
+        if sys.platform in ("win32", "darwin"):
             directory = QtCore.QLibraryInfo.path(QtCore.QLibraryInfo.LibraryPath.PluginsPath)
-            if not (Path(directory) / "platforms" / "qwindows.dll").is_file():
-                raise ImportError("qwindows.dll fehlt")
+            plugin = "libqcocoa.dylib" if sys.platform == "darwin" else "qwindows.dll"
+            if not (Path(directory) / "platforms" / plugin).is_file():
+                raise ImportError(plugin + " fehlt")
     except (ImportError, OSError) as e:
         print("Qt-Ladefehler:", e)
         return 4
