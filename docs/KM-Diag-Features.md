@@ -19,7 +19,7 @@ flasht nichts und deaktiviert keine Abgasreinigung. Erreichbar über den Knopf
   Ursachen, Prüfschritte).
 - **Fehlercode nachschlagen** (Knopf): Erklärung zu einem eingetippten Code,
   komplett offline, ohne Fahrzeug.
-- KM-Fehlerdatenbank: aktuell **52 Codes** (diesel-relevant + häufige). Unbekannte
+- KM-Fehlerdatenbank: aktuell **76 Codes** (diesel-relevant + häufige). Unbekannte
   Codes werden ehrlich als „kein KM-Eintrag" gekennzeichnet — nie erfunden.
 - Code: `kmtoolkit/dtc_reference.py` (getestet).
 
