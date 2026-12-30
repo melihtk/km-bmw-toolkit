@@ -94,6 +94,22 @@ try {
   $result|ConvertTo-Json -Compress
   return
  }
+ if($env:KM_SERVICE -eq 'freeze'){
+  $stage='vehicle'
+  $result=@{identity=$id}
+  $dtc=Read-Reply '020200'
+  $hx=($dtc -replace '^020200\s+','' -replace ' ','')
+  if($hx -match '^420200[0-9A-F]{4}$'){
+   $stage='values'
+   $result['020200']=$dtc
+   foreach($pidNo in @(4,5,11,12,13,15,16,17)){
+    $q='02'+$pidNo.ToString('X2')+'00'
+    $result[$q]=Read-Reply $q
+   }
+  }
+  $result|ConvertTo-Json -Compress
+  return
+ }
  $stage='vehicle'
  $caps=Read-Reply '0100'
  $data=($caps -replace '^0100\s+','' -replace ' ','')
@@ -188,7 +204,7 @@ ERRORS={
 
 def snapshot(port,baud,adapter_only=False,service="01"):
     from .obd_info import INFO,report
-    if service not in ("01","03","carinfo",*INFO):raise ReadFailure("info")
+    if service not in ("01","03","carinfo","freeze",*INFO):raise ReadFailure("info")
     if not re.fullmatch(r"COM[1-9][0-9]{0,2}",port) or port not in ports() or baud not in ("38400","9600","115200"):
         raise ReadFailure("port")
     ps=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
@@ -208,6 +224,14 @@ def snapshot(port,baud,adapter_only=False,service="01"):
             identity(data)
             replies={k:v for k,v in data.items() if isinstance(k,str) and re.fullmatch("01[0-9A-F]{2}",k)}
             return car_snapshot(replies,datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        except (ValueError,KeyError,TypeError) as error:
+            raise ReadFailure("values") from error
+    if service=="freeze":
+        from .freeze_frame import snapshot as fz_snapshot
+        try:
+            identity(data)
+            replies={k:v for k,v in data.items() if isinstance(k,str) and re.fullmatch("02[0-9A-F]{4}",k)}
+            return fz_snapshot(replies,measured_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"))
         except (ValueError,KeyError,TypeError) as error:
             raise ReadFailure("values") from error
     try:
@@ -284,7 +308,7 @@ class Reader(QDialog):
         self.read=QPushButton("Einmal lesen")
         for v in (self.port,self.refresh,self.rate,self.probe,self.read):row.addWidget(v)
         self.service=QComboBox()
-        for title,key in [("Messwerte   /   Kühlmittel, Drehzahl, Tempo","01"),("KM Car Info   /   Live-Messwerte, nur lesen","carinfo"),("Kalibrierungskennung   /   CALID","0904"),("Prüfwert   /   CVN","0906"),("Steuergerätename   /   ECU","090A"),("Gespeicherte OBD-Fehler lesen   /   03","03"),("FIN lokal anzeigen   /   kein Export","0902")]:
+        for title,key in [("Messwerte   /   Kühlmittel, Drehzahl, Tempo","01"),("KM Car Info   /   Live-Messwerte, nur lesen","carinfo"),("Freeze-Frame   /   Werte beim Fehler, Mode 02","freeze"),("Kalibrierungskennung   /   CALID","0904"),("Prüfwert   /   CVN","0906"),("Steuergerätename   /   ECU","090A"),("Gespeicherte OBD-Fehler lesen   /   03","03"),("FIN lokal anzeigen   /   kein Export","0902")]:
             self.service.addItem(title,key)
         self.service.currentIndexChanged.connect(self.reset)
         box.addWidget(self.service)
@@ -394,6 +418,12 @@ class Reader(QDialog):
                 extra="" if lpk is None else "\nVerbrauch · %g L/100 km · aus Kraftstoffrate und Tempo"%lpk
                 self.view.setPlainText("KM Car Info · "+result["measured_utc"]+" · OBD-II Mode 01 · Einzelmessung · nur lesen\n\n"+
                     "\n".join(report_lines(result))+extra)
+                self.report=result
+                self.save.setEnabled(True)
+            elif service=="freeze":
+                from .freeze_frame import report_lines as fz_lines
+                self.view.setPlainText("Freeze-Frame · "+(result.get("measured_utc") or "")+
+                    " · OBD-II Mode 02 · Werte beim Fehler · nur lesen\n\n"+"\n".join(fz_lines(result)))
                 self.report=result
                 self.save.setEnabled(True)
             elif service!="01":
