@@ -1,3 +1,10 @@
+## 2.3.0-rc19.1 · Anschluss, Abfrage und Ergebnis
+
+- Feste Verbindungsleiste und Direktzugriff auf F22, Steuergeräte und OBD-II. Zeitgestempelte Ansicht im Arbeitsspeicher ohne FIN.
+- ENET-Abbruch während der Abfrage, Rücksetzen bei Kabelverlust und getrennte Anzeige für Adapter, Gateway und bestätigte FIN.
+- Abgelehnte Abfragen, eingeschränkte Statusmasken und fehlende Werte führen zu Teilergebnissen. Der Vergleich berücksichtigt Statusänderungen. Ältere RC19-Exporte bleiben lesbar.
+- Keine automatische Fahrzeugabfrage und keine Schreibdienste. Windows-Testpaket und interne macOS-Prüfung, keine Fahrzeugfreigabe.
+
 ## 2.3.0-rc19 · Steuergeräte und Fehlerspeicher
 
 - [Steuergeräteliste, Softwarestände und Fehlerspeicher](docs/RC19.md) der BMW F-Reihen über ENET. Nur lesend, Adressen kommen vom Gateway. Kein Fahrzeugtest.

@@ -122,9 +122,10 @@ class Workshop(QDialog):
         root.setContentsMargins(22,18,22,18)
         root.setSpacing(12)
         top=QHBoxLayout()
-        top.addWidget(label("KM   /   WERKSTATT     •     RC19","accent"))
+        top.addWidget(label("KM   /   WERKSTATT     •     RC19.1","accent"))
         top.addStretch()
-        top.addWidget(label("●  Nicht verbunden    /    Einzelabfragen","muted"))
+        self.transport=label("●  Nicht verbunden    /    Einzelabfragen","muted",True)
+        top.addWidget(self.transport)
         root.addLayout(top)
         titlebar=QHBoxLayout()
         titlebar.addWidget(label("Diagnose & Messwerte","title"))
@@ -246,6 +247,19 @@ class Workshop(QDialog):
             self.display(chosen[0])
             self.head.setText("Fahrzeugakte   /   gespeicherte Messung")
             if len(chosen)>1:self.append(chosen[1])
+
+    def on_link(self,phase,channel,detail,card,body):
+        if phase in ("reading","search"):
+            self.invalidate()
+        if channel.startswith("ENET"):
+            self.select("enet")
+        phase_text={"verified":"Verbunden · FIN bestätigt", "reading":"Prüfung läuft",
+            "search":"Gateway suchen", "found":"FIN vergleichen", "lost":"Verbindung verloren",
+            "fail":"Getrennt · keine Messung", "partial":"Teilweise gelesen · getrennt",
+            "done":"Messung beendet · getrennt","adapter":"Adapter geprüft · Port geschlossen"}
+        self.transport.setText(channel+"   /   "+phase_text[phase])
+        if channel.startswith("ENET"):
+            self.log.setText(detail)
 
     def wizard(self):
         d=Connections(self,self.device)

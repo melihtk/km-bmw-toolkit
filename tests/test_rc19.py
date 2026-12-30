@@ -109,7 +109,7 @@ class Scan(unittest.TestCase):
         self.assertEqual(row["address"], "12")
         self.assertIn("SWFL_00001A2C_004_005_060", row["units"])
         self.assertEqual([(f["code"], f["state"]) for f in row["faults"]],
-                         [("1A2B3C", "aktuell"), ("1A2B3E", "gespeichert"), ("1A2B3F", "sporadisch")])
+                         [("1A2B3C", "aktuell"), ("1A2B3E", "gespeichert"), ("1A2B3F", "ausstehend")])
         self.assertEqual(row["untested"], 1)
         self.assertEqual({r for _, r in server.sent}, {bytes.fromhex("22f190"), x.LIST, x.SVK, x.FAULTS})
         self.assertNotIn(FIN, x.dumps(doc).decode() + x.describe(doc))

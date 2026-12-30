@@ -427,6 +427,8 @@ class Reader(QDialog):
         self.expire()
         if not (self.probe if adapter_only else self.read).isEnabled():return
         if not adapter_only and not self.approved:return
+        from .link_ui import publish
+        publish(self,"reading","OBD-II","Adapter prüfen …" if adapter_only else "Einzelabfrage läuft …")
         self.busy=True
         self.stop.clear()
         self.cancel.show()
@@ -490,4 +492,16 @@ class Reader(QDialog):
             self.busy=False
             for control in controls:control.setEnabled(True)
             self.status.setText("Nicht verbunden")
+            if success and adapter_only:
+                publish(self,"adapter","OBD-II","Adapter hat geantwortet. Fahrzeug noch ungeprüft.")
+            elif success:
+                recap = ""
+                if service in ("01", "extended"):
+                    recap = "\n".join(lines(result))
+                elif service == "03":
+                    recap = "\n".join(result["values"]) or "Keine gespeicherten Codes in dieser Antwort."
+                publish(self,"done","OBD-II","Einzelantwort erhalten." if recap else
+                        "Identifikation nur im OBD-II-Fenster sichtbar.", body=recap)
+            else:
+                publish(self,"fail","OBD-II","Abgebrochen oder keine bestätigte Antwort.")
             self.enable()

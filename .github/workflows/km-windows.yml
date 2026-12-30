@@ -50,6 +50,15 @@ jobs:
         timeout-minutes: 6
         run: |
           python -m unittest discover -s tests -v
+      - name: Capture the offline desktop and ENET dialogs
+        run: python windows/preview.py
+      - name: Offline desktop screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: KM-RC19.1-Preview
+          retention-days: 1
+          if-no-files-found: error
+          path: out/preview/*.png
       - name: Build and verify isolated native package
         id: package
         shell: pwsh
@@ -69,7 +78,7 @@ jobs:
         if: steps.package.outputs.verified == 'true' && !contains(github.event.head_commit.message, '[no artifact]')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: KM-RC19-Windows-x64-TEST
+          name: KM-RC19.1-Windows-x64-TEST
           retention-days: 1
           if-no-files-found: error
           compression-level: 0

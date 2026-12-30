@@ -48,7 +48,7 @@ def name(address):
 
 
 def _allowed(ecu, request):
-    return (ecu == GATEWAY and request == LIST) or (0 <= ecu < TESTER and request in (SVK, FAULTS))
+    return (ecu == GATEWAY and request == LIST) or (0 <= ecu < 0xDF and request in (SVK, FAULTS))
 
 
 def _frame(sock, deadline, cancel):
@@ -127,17 +127,20 @@ def state(status):
     if status & 0x08:
         return "gespeichert"
     if status & 0x04:
-        return "sporadisch"
+        return "ausstehend"
     return None
 
 
 def decode_faults(raw):
     """Entries without failed, pending or confirmed bit are untested codes, not faults."""
-    if not raw or (len(raw) - 1) % 4:
+    if not raw or not raw[0] & 0x0D or (len(raw) - 1) % 4:
         raise ValueError("Fehlerspeicher in unbekanntem Format.")
-    rows, idle = {}, 0
+    rows, idle, seen = {}, 0, set()
     for i in range(1, len(raw), 4):
         code, status = raw[i:i + 3].hex().upper(), raw[i + 3]
+        if status & ~raw[0] or code in seen:
+            raise ValueError("Fehlerstatus oder Code nicht eindeutig.")
+        seen.add(code)
         if state(status):
             rows[code] = {"code": code, "status": f"{status:02X}", "state": state(status)}
         else:
@@ -166,6 +169,8 @@ def _read(sock, ecu, cancel, late, row):
             continue
         if key == "faults":
             row["faults"], row["untested"] = value
+            if (raw[0] & 0x0D) != 0x0D:
+                row["notes"].append("Statusmaske eingeschränkt. Fehlervergleich offen.")
         else:
             row["units"] = list(value)
 
@@ -188,13 +193,19 @@ def scan(gateway, cards, cancel, confirmed, progress=lambda done, total, text: N
         sock.settimeout(.2)
         if f22._read(sock, f22.VIN, cancel) != gateway.fin.encode("ascii"):
             raise ValueError("Abweichende FIN. Prüfung beendet.")
+        if hasattr(cancel, "verified"):
+            cancel.verified.set()
         try:
-            ecus = decode_list(ask(sock, GATEWAY, LIST, cancel, late))
+            listing = ask(sock, GATEWAY, LIST, cancel, late)
+            ecus = decode_list(listing)
         except Refused as e:
             raise ValueError(f"Gateway liefert keine Steuergeräteliste (NRC {e.code:02X}).") from None
         for ecu in ecus:
             rows[ecu] = dict(address=f"{ecu:02X}", name=name(ecu), answered=False,
                              units=None, faults=None, untested=0, notes=[])
+        omitted = len(listing) - 2 - len(ecus)
+        if omitted:
+            rows[GATEWAY]["notes"].append(f"{omitted} reservierte Einträge nicht abgefragt.")
         queue = list(ecus)
         for attempt in (1, 2):      # Sleeping controllers get exactly one second chance.
             silent = []
@@ -215,6 +226,8 @@ def scan(gateway, cards, cancel, confirmed, progress=lambda done, total, text: N
     for ecu in queue:
         rows[ecu]["notes"].append("Zeitlimit. Unvollständig." if rows[ecu]["answered"]
                                   else "Keine Antwort." if ecu in late else "Nicht abgefragt.")
+    complete = complete and all(r["units"] is not None and r["faults"] is not None and not r["notes"]
+                                for r in rows.values())
     return dict(schema=SCHEMA, measured_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 source="BMW ENET · nur Lesedienste 22 und 19", complete=complete, ecus=list(rows.values()))
 
@@ -234,11 +247,17 @@ def validate(doc):
                 and text(row["name"]) and type(row["answered"]) is bool
                 and type(row["untested"]) is int and 0 <= row["untested"] <= 1024
                 and isinstance(row["notes"], list) and len(row["notes"]) <= 8 and all(map(text, row["notes"]))
-                and (row["units"] is None or (len(row["units"]) <= 128 and all(UNIT.fullmatch(u) for u in row["units"])))
-                and (row["faults"] is None or (len(row["faults"]) <= 1024 and all(
+                and (row["units"] is None or (isinstance(row["units"], list) and 1 <= len(row["units"]) <= 128 and all(UNIT.fullmatch(u) for u in row["units"])))
+                and (row["faults"] is None or (isinstance(row["faults"], list) and len(row["faults"]) <= 1024 and all(
                     set(f) == {"code", "status", "state"} and re.fullmatch("[0-9A-F]{6}", f["code"])
-                    and re.fullmatch("[0-9A-F]{2}", f["status"]) and state(int(f["status"], 16)) == f["state"]
+                    and re.fullmatch("[0-9A-F]{2}", f["status"]) and f["state"] in ("aktuell", "gespeichert", "ausstehend")
+                    and state(int(f["status"], 16)) == f["state"]
                     for f in row["faults"]))))
+            if ok:
+                ok = (int(row["address"],16) < 0xDF and
+                      (row["answered"] or (row["units"] is None and row["faults"] is None)) and
+                      (row["faults"] is not None or not row["untested"]) and
+                      len({f["code"] for f in row["faults"] or []}) == len(row["faults"] or []))
         ok = ok and len({r["address"] for r in doc["ecus"]}) == len(doc["ecus"])
     except (KeyError, TypeError, ValueError, AttributeError):
         ok = False
@@ -256,7 +275,21 @@ def loads(raw):
     if not raw or len(raw) > LIMIT:
         raise ValueError("Datei leer oder zu groß.")
     try:
-        return validate(json.loads(raw, object_pairs_hook=unique))
+        doc = json.loads(raw, object_pairs_hook=unique)
+        # Older RC19 exports named the pending bit "sporadisch".
+        if isinstance(doc, dict) and isinstance(doc.get("ecus"), list):
+            for row in doc["ecus"]:
+                if not isinstance(row, dict) or not isinstance(row.get("faults"), list):
+                    continue
+                for item in row["faults"]:
+                    if (isinstance(item, dict) and item.get("state") == "sporadisch"
+                            and isinstance(item.get("status"), str) and re.fullmatch("[0-9A-F]{2}",item["status"])
+                            and state(int(item["status"],16)) == "ausstehend"):
+                        item["state"] = "ausstehend"
+        doc = validate(doc)
+        if any(r["units"] is None or r["faults"] is None or r["notes"] for r in doc["ecus"]):
+            doc["complete"] = False
+        return doc
     except (UnicodeError, RecursionError, json.JSONDecodeError):
         raise ValueError("Keine gültige KM-Steuergeräteliste.") from None
 
@@ -272,12 +305,15 @@ def differences(old, new):
             continue
         for field, label in (("units", "Software"), ("faults", "Fehler")):
             x, y = a[key][field], b[key][field]
-            if x is None or y is None:
-                if x is not y:
-                    rows.append(f"{title}: {label} nicht vergleichbar, eine Messung ist offen")
+            restricted = field == "faults" and any(n.startswith("Statusmaske") for r in (a[key], b[key]) for n in r["notes"])
+            if x is None or y is None or restricted:
+                rows.append(f"{title}: {label} nicht vergleichbar, Daten offen")
                 continue
             if field == "faults":
-                x, y = ({f["code"] for f in v} for v in (x, y))
+                x, y = ({f["code"]: f["status"] for f in v} for v in (x, y))
+                for code in sorted(x.keys() & y.keys()):
+                    if x[code] != y[code]:
+                        rows.append(f"{title}: Fehler {code} Status {x[code]} → {y[code]}")
             rows += [f"{title}: {label} − {v}" for v in sorted(set(x) - set(y))]
             rows += [f"{title}: {label} + {v}" for v in sorted(set(y) - set(x))]
     return rows
@@ -290,13 +326,14 @@ def describe(doc):
     out = [f"{len(ecus)} Steuergeräte laut Gateway    ·    {sum(r['answered'] for r in ecus)} haben geantwortet",
            f"{active} Fehlereinträge" + (f"    ·    Fehlerspeicher bei {unread} Steuergeräten offen" if unread else "")]
     if not doc["complete"]:
-        out.append("Zeitbudget erreicht. Liste unvollständig.")
+        out.append("Teilergebnis · offene oder unvollständige Angaben beachten.")
+    out.append(f"{sum(r['units'] is not None for r in ecus)} Softwarelisten und {len(ecus)-unread} Fehlerspeicher auswertbar.")
     for r in ecus:
-        out += ["", f"{r['address']}    {r['name']}"]
+        out += ["", f"{r['address']}    {r['name']}    ·    Adresshinweis"]
         for f in r["faults"] or ():
             out.append(f"      Fehler {f['code']}    {f['state']}    (Status {f['status']})")
         if r["faults"] == []:
-            out.append("      Keine gesetzten Fehler" + (f" · {r['untested']} Prüfungen noch nicht gelaufen" if r["untested"] else ""))
+            out.append("      Keine aktiven, bestätigten oder ausstehenden Codes in der Antwort" + (f" · {r['untested']} weitere Statuseinträge" if r["untested"] else ""))
         out += ["      " + u for u in r["units"] or ()]
         out += ["      Offen: " + n for n in r["notes"]]
     out += ["", "Namen sind die übliche Zuordnung der F-Reihen, keine Identifikation. Fehlertexte bitte in ISTA nachschlagen."]

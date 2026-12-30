@@ -1,4 +1,6 @@
-# RC19 · Bedienung und Grenzen
+# RC19.1 · Bedienung und Grenzen
+
+**Startseite** · Wähle direkt **F22 · I-Stufe & WLAN**, **BMW · Steuergeräte & Fehler** oder **OBD-II lesen**. „Ethernet bereit“ zeigt nur den Anschluss. Die Anzeige „Verbunden“ setzt eine erfolgreiche FIN-Prüfung während der ENET-Messung voraus. Danach wird die Verbindung geschlossen. Über **Ergebnis öffnen** siehst du das letzte Ergebnis mit Uhrzeit. **Zurücksetzen** verwirft es.
 
 **Verbindung wählen → BMW ENET → Steuergeräte & Fehler** · [Anleitung](https://github.com/melihtk/km-bmw-toolkit/blob/rc19/docs/RC19.md). Nur lesend und noch ohne Fahrzeugabnahme.
 

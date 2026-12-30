@@ -60,7 +60,8 @@ class Connections(QDialog):
         v=QVBoxLayout(self)
         v.setContentsMargins(26,24,26,22)
         v.setSpacing(14)
-        v.addWidget(label("VERBINDUNG    /    NICHT VERBUNDEN","accent"))
+        self.transport=label("VERBINDUNG    /    NICHT VERBUNDEN","accent",True)
+        v.addWidget(self.transport)
         v.addWidget(label("Adapter & Schnittstelle","title",True))
         self.choice=QComboBox()
         for k,profile in adapters.PROFILES.items():self.choice.addItem(profile.group+"   /   "+METHODS[k][0],k)
@@ -108,7 +109,16 @@ class Connections(QDialog):
         self.changed()
         if os.name=="nt":self.discover()
 
+    def on_link(self,phase,channel,detail,card,body):
+        self.transport.setText(channel+"    /    "+{
+            "search":"Gateway suchen","found":"FIN vergleichen","verified":"Verbunden · FIN bestätigt",
+            "reading":"Prüfung läuft","lost":"Anschluss getrennt","fail":"Abgebrochen oder fehlgeschlagen",
+            "done":"Gelesen · Verbindung beendet","partial":"Teilweise gelesen · getrennt",
+            "adapter":"Adapter geprüft"}[phase])
+        self.result.setPlainText(detail)
+
     def changed(self):
+        self.transport.setText("VERBINDUNG    /    NICHT VERBUNDEN")
         k=self.choice.currentData()
         self.f22.setVisible(k=="enet")
         self.scan.setVisible(k=="enet")

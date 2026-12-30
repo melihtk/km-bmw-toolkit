@@ -27,7 +27,8 @@ QComboBox {padding:8px;background:#20242d}
 QComboBox QAbstractItemView {selection-background-color:#742637;selection-color:white}
 QLineEdit {padding:10px;border-color:#414959;background:#1a1e27}
 QLineEdit:focus,QComboBox:focus {border-color:#ff6371}
-QPushButton {padding:8px 12px}
+QPushButton {padding:8px 10px}
+QWidget#mainbar QPushButton {padding:8px 8px;font-size:13px}
 QPushButton#flat {background:transparent;color:#c6cfe0;border:1px solid #414959}
 QPushButton#flat:hover {background:#303847;color:white}
 QMenu {background:#1b1f29;border:1px solid #414959;padding:6px}
@@ -48,60 +49,79 @@ class Home(QStackedWidget):
         area.setFrameShape(QFrame.NoFrame)
         area.setStyleSheet(CSS)
         area.setWidgetResizable(True)
-        self.addWidget(area)
+        shell=QWidget()
+        shell.setStyleSheet(CSS)
+        self.addWidget(shell)
+        fixed=QVBoxLayout(shell)
+        fixed.setContentsMargins(0,0,0,0)
+        fixed.setSpacing(0)
+        fixed.addWidget(area,1)
         body=QWidget()
         area.setWidget(body)
         page=QVBoxLayout(body)
         page.setContentsMargins(0,0,0,0)
         page.setSpacing(0)
+        from .link_ui import Status
+        header=QWidget()
+        header.setObjectName("mainbar")
+        fixed.insertWidget(0,header)
+        toolbar=QVBoxLayout(header)
+        toolbar.setContentsMargins(18,10,18,8)
+        toolbar.setSpacing(8)
         top=QHBoxLayout()
-        top.setContentsMargins(22,14,22,14)
         logo=label("")
-        logo.setPixmap(mark(38))
+        logo.setPixmap(mark(34))
         top.addWidget(logo)
-        top.addWidget(label(" Fahrzeug-Toolkit","heading"))
-        top.addWidget(label("    /    "+VERSION,"muted"))
-        top.addStretch()
-        self.connection=label("●   Nicht verbunden    ","muted")
-        top.addWidget(self.connection)
+        self.brand_label=label("KM Fahrzeug-Toolkit","heading")
+        top.addWidget(self.brand_label)
+        top.addWidget(label(VERSION,"caption"))
         self.method="file"
         self.reading=False
-        self.connect_btn=QPushButton("Verbindung wählen")
-        self.connect_btn.clicked.connect(self.choose)
-        self.open_original=QPushButton("Original öffnen")
-        self.open_original.setObjectName("main")
-        self.open_original.clicked.connect(lambda:self.files("single"))
-        top.addSpacing(8)
-        top.addWidget(self.open_original)
-        top.addSpacing(8)
-        top.addWidget(self.connect_btn)
-        top.addSpacing(8)
+        self.method_label=label("Keine Adapterwahl","caption",True)
+        top.addWidget(self.method_label,1)
+        self.last_check=label(last(),"muted",True)
+        self.last_check.setAlignment(Qt.AlignRight|Qt.AlignVCenter)
+        top.addWidget(self.last_check,1)
+        self.updates=QPushButton("Updates prüfen")
+        self.updates.clicked.connect(self.open_updates)
+        top.addWidget(self.updates)
         extra=QPushButton("Werkzeuge")
         self.menu=QMenu(extra)
         extra.setMenu(self.menu)
         top.addWidget(extra)
-        page.addLayout(top)
+        toolbar.addLayout(top)
+        self.link=Status(self)
+        self.connection=self.link.head
+        toolbar.addWidget(self.link)
         strip=QHBoxLayout()
-        strip.setContentsMargins(22,2,22,12)
-        self.method_label=label("Offline · ECU-Datei","caption",True)
+        strip.setSpacing(7)
+        self.connect_btn=QPushButton("Verbindung wählen")
+        self.connect_btn.setObjectName("main")
+        self.connect_btn.clicked.connect(self.choose)
+        self.f22=QPushButton("F22 · I-Stufe && WLAN")
+        self.f22.clicked.connect(lambda:self.enet(False))
+        self.scan=QPushButton("BMW · Steuergeräte && Fehler")
+        self.scan.clicked.connect(lambda:self.enet(True))
+        self.obd=QPushButton("OBD-II lesen")
+        self.obd.clicked.connect(lambda:self.reader("connect"))
+        self.workshop=QPushButton("Werkstatt")
+        self.workshop.clicked.connect(self.open_workshop)
+        self.open_original=QPushButton("ECU-Datei")
+        self.open_original.clicked.connect(lambda:self.files("single"))
         self.apps_btn=QPushButton("iDrive-Apps")
         self.apps_btn.clicked.connect(self.show_apps)
-        self.workshop=QPushButton("Werkstatt · Diagnose")
-        self.workshop.setObjectName("main")
-        self.workshop.clicked.connect(self.open_workshop)
-        strip.addWidget(self.workshop)
-        strip.addSpacing(8)
-        strip.addWidget(self.apps_btn)
-        strip.addSpacing(12)
-        strip.addWidget(self.method_label,2)
-        self.last_check=label(last(),"muted",True)
-        self.last_check.setAlignment(Qt.AlignRight|Qt.AlignVCenter)
-        strip.addWidget(self.last_check,4)
-        strip.addSpacing(12)
-        self.updates=QPushButton("Updates prüfen")
-        self.updates.clicked.connect(self.open_updates)
-        strip.addWidget(self.updates)
-        page.addLayout(strip)
+        for button,tip in [
+            (self.connect_btn,"Alle Adapter und Berichtformate anzeigen"),
+            (self.f22,"ENET direkt am F22 · aktuelle I-Stufe prüfen, WLAN nur bei NBT Evo"),
+            (self.scan,"BMW F-Reihe über ENET · Gateway-Liste und Fehlerspeicher einmal lesen"),
+            (self.obd,"Serieller ELM327 oder vLinker · erst Adapter prüfen, dann Messwerte oder Fehler lesen"),
+            (self.workshop,"Berichte laden, Messwerte vergleichen, Fahrzeugakte und PDF öffnen"),
+            (self.open_original,"Eigene Originaldatei lokal prüfen und vergleichen"),
+            (self.apps_btn,"Kompatibilität von Headunits prüfen · keine CarPlay-Aktivierung")]:
+            button.setToolTip(tip)
+            button.setAccessibleDescription(tip)
+            strip.addWidget(button)
+        toolbar.addLayout(strip)
         self.manager.update_check.clicked.disconnect()
         self.manager.update_check.clicked.connect(self.open_updates)
         row=QHBoxLayout()
@@ -112,9 +132,9 @@ class Home(QStackedWidget):
         rail.setFixedWidth(236)
         row.addWidget(rail)
         side=QVBoxLayout(rail)
-        side.setContentsMargins(20,22,20,18)
-        side.setSpacing(7)
-        side.addWidget(label("01    /    FAHRZEUG","accent"))
+        side.setContentsMargins(18,12,16,12)
+        side.setSpacing(5)
+        side.addWidget(label("FAHRZEUG FILTERN","accent"))
         self.car=Coupe()
         self.car.setFixedHeight(110)
         self.car.setStyleSheet("background:transparent")
@@ -148,9 +168,9 @@ class Home(QStackedWidget):
         side.addWidget(self.reset)
         panel=QVBoxLayout()
         row.addLayout(panel,1)
-        panel.setContentsMargins(24,22,24,18)
-        panel.setSpacing(12)
-        panel.addWidget(label("02    /    KATALOG UND BERICHTE","accent"))
+        panel.setContentsMargins(20,12,18,12)
+        panel.setSpacing(8)
+        panel.addWidget(label("MODELLKATALOG    /    MANUELLE AUSWAHL","accent"))
         headings=QHBoxLayout()
         panel.addLayout(headings)
         self.heading=label("Modelle","title")
@@ -273,6 +293,24 @@ class Home(QStackedWidget):
         stack.addWidget(scroll)
         self.addWidget(tech)
 
+    def on_link(self,phase,channel,detail,card,body):
+        self.link.update_status(phase,channel,detail,card,body)
+        self.method="elm" if channel=="OBD-II" else "enet"
+        self.method_label.setText("Zuletzt gewählt · "+("OBD-II" if self.method=="elm" else "BMW ENET"))
+
+    def enet(self,scan):
+        if self.reading:return
+        from .f22_ui import F22
+        from .ecu_scan_ui import EcuScan
+        d=(EcuScan if scan else F22)(self)
+        self.reading=True
+        self.updates.setEnabled(False)
+        try:d.exec()
+        finally:
+            d.deleteLater()
+            self.reading=False
+            self.updates.setEnabled(True)
+
     def open_workshop(self):
         from .workshop import launch
         if self.reading:
@@ -284,7 +322,7 @@ class Home(QStackedWidget):
         finally:
             self.reading=False
             self.updates.setEnabled(True)
-            self.method_label.setText(METHODS[self.method][0]+" · Nicht verbunden")
+            self.method_label.setText(METHODS[self.method][0]+" · Auswahl")
 
     def snapshots(self):
         if self.reading or blocked(self):
@@ -318,10 +356,11 @@ class Home(QStackedWidget):
     def choose(self):
         dialog=Connections(self,self.method)
         proceed=dialog.exec()
-        self.method=dialog.choice.currentData()
-        self.method_label.setText(METHODS[self.method][0]+"   ·   Auswahl")
+        key=dialog.choice.currentData()
         dialog.deleteLater()
         if not proceed:return
+        self.method=key
+        self.method_label.setText(METHODS[key][0]+"   ·   Auswahl")
         if self.method=="elm":self.reader("connect")
         elif self.method in ("file","external"):self.files("single")
         elif self.method in ("carly","opcom","vag","ble"):self.open_workshop()
@@ -331,11 +370,20 @@ class Home(QStackedWidget):
 
     def resizeEvent(self,event):
         super().resizeEvent(event)
-        if hasattr(self,"car"):self.car.setVisible(self.height()>=802)
+        if hasattr(self,"car"):self.car.setVisible(self.height()>=910)
         if hasattr(self,"table"):
             self.columns()
             self.table.setMinimumHeight(126 if self.height()<745 else 168)
-            self.connection.setText("●   Nicht verbunden" if self.width()>950 else "●   Offline")
+            compact=self.width()<=1040
+            self.link.compact=self.width()<=950
+            self.link.render()
+            self.last_check.setVisible(not compact)
+            self.brand_label.setText("KM Toolkit" if compact else "KM Fahrzeug-Toolkit")
+            self.connect_btn.setText("Adapter" if compact else "Verbindung wählen")
+            self.f22.setText("F22 · ENET" if compact else "F22 · I-Stufe && WLAN")
+            self.scan.setText("BMW · Fehler" if compact else "BMW · Steuergeräte && Fehler")
+            self.obd.setText("OBD-II" if compact else "OBD-II lesen")
+            self.apps_btn.setText("iDrive" if compact else "iDrive-Apps")
 
     def columns(self):
         models=self.source.currentIndex()==MODELS

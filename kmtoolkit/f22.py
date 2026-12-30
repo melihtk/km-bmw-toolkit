@@ -163,8 +163,13 @@ def decode_levels(raw):
 
 def decode_wifi(pair, raw):
     required = {EQUIPMENT: 4, ACTIVATION: 1, MODES: 3}
-    if pair not in required or len(raw) != required[pair] or any(b not in (0, 1, 255) for b in raw):
+    if pair not in required:
         raise ValueError("Unbekanntes WLAN-Format.")
+    if len(raw) != required[pair]:
+        raise ValueError(f"WLAN-Antwort mit {len(raw)} statt {required[pair]} Statusbytes. Deutung offen.")
+    if any(b not in (0, 1, 255) for b in raw):
+        pos = next(i for i, b in enumerate(raw) if b not in (0, 1, 255))
+        raise ValueError(f"Unbekannter WLAN-Status an Position {pos + 1} von {len(raw)}. Deutung offen.")
     flags = tuple(None if b == 255 else bool(b) for b in raw)
     if pair == EQUIPMENT:
         total, *modes = flags
@@ -192,6 +197,8 @@ def snapshot(gateway, cards, cancel, confirmed, evo):
         _check(card, cards, cancel)
         if _read(sock, VIN, cancel) != gateway.fin.encode("ascii"):
             raise ValueError("Abweichende FIN. Prüfung beendet.")
+        if hasattr(cancel, "verified"):
+            cancel.verified.set()
         _check(card, cards, cancel)
         levels = decode_levels(_read(sock, VCM, cancel))
         if evo is True:
@@ -200,7 +207,7 @@ def snapshot(gateway, cards, cancel, confirmed, evo):
                 try:
                     data = _read(sock, pair, cancel)
                 except Unavailable as e:
-                    notes.append(f"{pair[1]:04X} · {e}")
+                    notes.append(f"{pair[1]:04X} · {e} Keine Aussage zur Ausstattung.")
                     continue
                 except TimeoutError:
                     notes.append("Headunit-Zeitlimit. Weitere WLAN-Abfragen gestoppt.")

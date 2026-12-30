@@ -1,13 +1,15 @@
-![KM MOTOREN Fahrzeug-Toolkit RC19](docs/images/km.svg)
+![KM MOTOREN Fahrzeug-Toolkit RC19.1](docs/images/km.svg)
 
 # KM Fahrzeug-Toolkit · Professional Workshop Edition
 
-**2.3.0-rc19 · Windows x64 · interner Mac-Test auf Apple Silicon · Entwicklerfassung**
+**2.3.0-rc19.1 · Windows x64 · interner Mac-Test auf Apple Silicon · Entwicklerfassung**
 [Steuergeräte und Fehlerspeicher](docs/RC19.md) · [Prüfbericht RC18](docs/RC18-Pruefbericht.md) · [F22 · ENET-Anleitung](docs/RC18.md) · [KM Drive · Anleitung und Grenzen](docs/RC17.md) · [Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc19) · [Handbuch DE/EN](docs/RC16.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc19.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
 ![KM Drive im echten Qt-Fenster mit gekennzeichneten synthetischen Testdaten](docs/images/rc17-drive.png)
 
 ## Deutsch
+
+**Direkt starten** · Die Verbindungsleiste zeigt den aktuellen Schritt, die Antwort des Gateways und das Ende der Einzelmessung. Mit **Ergebnis öffnen** siehst du die letzte Ansicht samt Uhrzeit. **Zurücksetzen** verwirft sie. [Was die Anzeigen bedeuten](docs/RC19.md#so-erkennst-du-die-verbindung).
 
 **Steuergeräte und Fehlerspeicher** · Unter **Verbindung wählen → BMW ENET → Steuergeräte & Fehler** liest die App bei BMW F-Reihen die Steuergeräteliste, Softwarestände und Fehlercodes. Stände lassen sich sichern und vergleichen. [Anleitung und Grenzen](docs/RC19.md). Der Fahrzeugtest steht aus.
 
@@ -32,7 +34,7 @@ ZIP vollständig entpacken und Prüfsummen vergleichen. Für die Installation di
 
 ## English
 
-RC19 adds an experimental read-only controller and fault-memory inventory for BMW F-series over ENET. [Details](docs/RC19.md#english). RC18 added an experimental BMW F22 ENET check and an internal Apple Silicon build check. No signed distribution. RC17 introduced KM Drive, a desktop instrument preview for timestamped measurements. A separate C++ host model contains no ECU or head-unit transport. [Technical scope](docs/RC17.md#english). The workshop requires an adapter-only probe before a vehicle read. Compare measurements and reference reports in a local case, export A/B results and back up your profile from Tools.
+RC19.1 shows the connection stage, the last result and its time. Local Ethernet detection alone does not establish a vehicle session. RC19 adds an experimental read-only controller and fault-memory inventory for BMW F-series over ENET. [Details](docs/RC19.md#english). RC18 added an experimental BMW F22 ENET check and an internal Apple Silicon build check. No signed distribution. RC17 introduced KM Drive, a desktop instrument preview for timestamped measurements. A separate C++ host model contains no ECU or head-unit transport. [Technical scope](docs/RC17.md#english). The workshop requires an adapter-only probe before a vehicle read. Compare measurements and reference reports in a local case, export A/B results and back up your profile from Tools.
 
 Native Qt workshop for local reports, vehicle selection and limited read-only diagnostics. The Windows test artifact includes a per-user installer, portable ZIP and SHA-256 checksums. Download requires GitHub sign-in within the one-day retention period. Only passing package checks produce an artifact. Unsigned test builds only. Respect Windows security warnings. Running the packaged application does not require Python or a browser.
 

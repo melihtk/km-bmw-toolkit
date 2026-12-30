@@ -5,15 +5,19 @@ from PySide6.QtWidgets import QFileDialog, QPushButton
 
 from . import bmw, ecu_scan, f22
 from .f22_ui import F22
+from .link_ui import Probe, connect_read
 from .brand import label
 
 
 class EcuScan(F22):
+    channel = "ENET · BMW F-Reihe"
+    active_text = "Steuergeräte und Fehler lesen …"
+
     def __init__(self, parent=None):
         self.doc = None
         super().__init__(parent)
         self.setWindowTitle("KM   /   BMW F-Reihe · Steuergeräte")
-        self.resize(860, 680)
+        self.resize(895, 665)
         self.evo.hide()
         self.consent.setText("Mein BMW der F-Reihe steht sicher und ist allein am ausgewählten Direktkabel.")
         texts = self.layout()
@@ -21,8 +25,8 @@ class EcuScan(F22):
         texts.itemAt(1).widget().setText("Steuergeräte & Fehlerspeicher")
         texts.itemAt(2).widget().setText("Liest Steuergeräteliste, Softwarestände und Fehlerspeicher. Zündung einschalten und "
                                          "andere Diagnoseprogramme schließen. Es wird nichts gelöscht, codiert oder geflasht.")
-        self.save = QPushButton("Stand sichern (JSON)")
-        self.compare = QPushButton("Mit früherem Stand vergleichen")
+        self.save = QPushButton("JSON sichern")
+        self.compare = QPushButton("Vergleichen")
         actions = texts.itemAt(texts.count() - 1).layout()
         actions.insertWidget(1, self.save)
         actions.insertWidget(2, self.compare)
@@ -48,14 +52,17 @@ class EcuScan(F22):
         if self.gateway is None:
             super().start()
             return
-        import threading
         self.cable = self.card.currentData()
-        self.cancel = threading.Event()
+        if self.cable not in bmw.cards():
+            self.poll()
+            return
+        self.cancel = Probe()
         gateway, self.gateway = self.gateway, None
         self.busy(True)
         self.result.clear()
+        self.announce("reading", "FIN und Steuergeräteliste prüfen.")
         self.status.setText("Steuergeräteliste lesen …")
-        self.pending = self.pool.submit(ecu_scan.scan, gateway, bmw.cards, self.cancel,
+        self.pending = self.pool.submit(connect_read, ecu_scan.scan, self.cancel, gateway, bmw.cards, self.cancel,
                                         self.consent.isChecked(), self.report)
         self.timer.start(100)
 
@@ -70,7 +77,12 @@ class EcuScan(F22):
     def show_answer(self, answer):
         self.doc = answer
         self.step = ""
-        self.result.setPlainText(ecu_scan.describe(answer))
+        body = ecu_scan.describe(answer)
+        self.result.setPlainText(body)
+        total = len(answer["ecus"])
+        read = sum(r["faults"] is not None for r in answer["ecus"])
+        self.announce("done" if answer["complete"] else "partial",
+                      f"Letzter Scan · {total} Einträge · {read}/{total} Fehlerspeicher lesbar", body)
 
     def export(self):
         target = QFileDialog.getSaveFileName(self, "Steuergeräte-Stand sichern", "KM-Steuergeraete.json", "JSON (*.json)")[0]

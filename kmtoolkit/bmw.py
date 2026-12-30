@@ -146,6 +146,7 @@ class BMW(QDialog):
         self.resize(755,585)
         self.setWindowTitle("KM BMW Toolkit · Identifikation")
         self.sock=None
+        self.checking=False
         self.timer=QTimer(self)
         self.timer.timeout.connect(self.poll)
         layout=QVBoxLayout(self)
@@ -207,6 +208,10 @@ class BMW(QDialog):
         if self.sock is not None:
             self.sock.close()
             self.sock=None
+        if self.checking:
+            from .link_ui import publish
+            publish(self,"fail","ENET","FIN-Abgleich nicht abgeschlossen.")
+            self.checking=False
         self.go.setEnabled(True)
         self.result.setPlainText(msg)
 
@@ -228,7 +233,10 @@ class BMW(QDialog):
         except OSError:self.stop("Datei nicht lesbar.")
 
     def start(self):
+        from .link_ui import publish
         self.stop("Warte auf Gateway …")
+        self.checking=True
+        publish(self,"search","ENET","FIN-Abgleich an gewählter Adresse.")
         try:
             self.sock=request(self.card.currentData(),self.target.text().strip(),
                 self.fin.text().strip().upper(),self.model.currentData(),self.confirm.isChecked())
@@ -246,7 +254,11 @@ class BMW(QDialog):
                 return
             raw=self.sock.recv(513)
             if self.card.currentData() not in cards():raise OSError()
-            self.stop(reply(raw,self.fin.text().strip().upper())+"\nEinzelabfrage beendet · "+datetime.now().strftime("%H:%M:%S"))
+            text=reply(raw,self.fin.text().strip().upper())
+            self.checking=False
+            from .link_ui import publish
+            publish(self,"done","ENET","Gateway-FIN geprüft. Keine ECU-Liste.",self.card.currentData())
+            self.stop(text+"\nEinzelabfrage beendet · "+datetime.now().strftime("%H:%M:%S"))
         except BlockingIOError:pass
         except ValueError as e:self.stop(str(e))
         except OSError:self.stop("Verbindung verloren. Keine aktuelle Antwort.")

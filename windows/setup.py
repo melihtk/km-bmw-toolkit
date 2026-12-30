@@ -55,7 +55,7 @@ def known(folder):
 def shortcut(folder,exe):
     exe=exe.resolve(strict=True)
     folder.mkdir(parents=True,exist_ok=True)
-    final=folder/"KM BMW Toolkit RC19.lnk"
+    final=folder/"KM BMW Toolkit RC19.1.lnk"
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         link=Path(tmp)/"new.lnk"
         cmd=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
@@ -97,7 +97,7 @@ def install(root,desktop,progress,folders=None):
 def verified_link(folder,exe):
     # Resolve while the file still exists. Windows can expand short paths and
     # track moves, causing a stale or unexpected target after a directory rename.
-    link=folder/"KM BMW Toolkit RC19.lnk"
+    link=folder/"KM BMW Toolkit RC19.1.lnk"
     if not link.is_file() or link.is_symlink():return None
     original=digest(link)
     ps=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
@@ -185,7 +185,7 @@ def package_check():
         if install(root,True,quiet,folders):return 10
         dest=root/VERSION
         if not (dest/"KM-BMW-Toolkit.exe").is_file():return 11
-        if not all((x/"KM BMW Toolkit RC19.lnk").is_file() for x in folders.values()):return 12
+        if not all((x/"KM BMW Toolkit RC19.1.lnk").is_file() for x in folders.values()):return 12
         try:
             for folder in folders.values():
                 if not verified_link(folder,dest/"KM-BMW-Toolkit.exe"):return 17
@@ -198,7 +198,7 @@ def package_check():
         else:return 14
         remove(root,quiet,folders)
         if dest.exists():return 15
-        if any((x/"KM BMW Toolkit RC19.lnk").exists() for x in folders.values()):return 20
+        if any((x/"KM BMW Toolkit RC19.1.lnk").exists() for x in folders.values()):return 20
         saved=list(root.rglob("Bericht.txt"))
         if old.read_text()!="unchanged" or len(saved)!=1 or saved[0].read_text()!="keep":return 16
         return 0
@@ -292,7 +292,7 @@ class Wizard(QWidget):
         self.detail.setText([
             "Mit dem KM Fahrzeug-Toolkit kannst du Diagnosedaten lesen, lokale ECU-Dateien vergleichen und Berichte sichern.\n\n"+
             "Die Einrichtung gilt nur für dein Windows-Konto. Ältere Versionen bleiben erhalten. Eigene Daten vor dem Wechsel in der App sichern.\n\nInstalliere nur Pakete aus geprüfter Quelle. Bis zum Klick auf „Installieren“ kannst du ohne Änderungen abbrechen.",
-            "Der feste Versionsordner schützt deine bisherigen Installationen. Im Startmenü erhält RC19 einen eigenen Eintrag. Für den Rückweg die ältere Version direkt starten.",
+            "Der feste Versionsordner schützt deine bisherigen Installationen. Im Startmenü erhält RC19.1 einen eigenen Eintrag. Für den Rückweg die ältere Version direkt starten.",
             "Nur für dieses Konto  ·  Startmenü"+("  +  Desktop" if self.desktop.isChecked() else "")+"\n\nDie Paketprüfung und ein Starttest erfolgen vor der Übernahme.",
             "Paket vorbereiten …"][i])
         self.location.setText(str(self.root/VERSION))
@@ -306,7 +306,7 @@ class Wizard(QWidget):
         self.go.setText(["Weiter   →","Weiter   →","Installieren","Bitte warten"][i])
         if self.removing:
             self.desktop.hide()
-            self.title.setText(["RC19 verwalten","Programmdateien prüfen","RC19 deinstallieren?","RC19 wird entfernt"][i])
+            self.title.setText(["RC19.1 verwalten","Programmdateien prüfen","RC19.1 deinstallieren?","RC19.1 wird entfernt"][i])
             self.detail.setText("Nur diese Version und ihre zugehörigen Verknüpfungen werden entfernt. Zusätzliche Dateien bleiben im Datenordner neben der Version. Bei Änderungen an Programmdateien bricht die Prüfung ab. Zum Wiederherstellen dieses Setup erneut starten.")
             if i==2:self.go.setText("Deinstallieren")
         self.go.setEnabled(i<2)
@@ -339,12 +339,12 @@ class Wizard(QWidget):
             self.detail.setText(self.worker.failure+"\n\nVorversionen bleiben erhalten. Prüfe Zielordner und Paket, bevor du erneut startest.")
             self.bar.hide()
         elif self.removing:
-            self.title.setText("RC19 entfernt")
+            self.title.setText("RC19.1 entfernt")
             self.detail.setText("\n".join(self.worker.notes) or "Andere Versionen bleiben verfügbar.")
             self.bar.setValue(100)
         else:
             self.title.setText("Installiert mit Hinweis" if self.worker.notes else "Installation abgeschlossen")
-            self.detail.setText("\n".join(self.worker.notes) or "Öffne KM BMW Toolkit RC19 über das Startmenü.")
+            self.detail.setText("\n".join(self.worker.notes) or "Öffne KM BMW Toolkit RC19.1 über das Startmenü.")
             self.location.setText(str(self.root/VERSION/"KM-BMW-Toolkit.exe"))
             self.location.show()
             self.bar.setValue(100)
