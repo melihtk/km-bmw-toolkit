@@ -50,8 +50,16 @@ jobs:
         timeout-minutes: 6
         run: |
           python -m unittest discover -s tests -v
-      - name: Capture the offline desktop and ENET dialogs
-        run: python windows/preview.py
+      - name: Check Windows font rendering and capture the offline dialogs
+        env:
+          QT_QPA_PLATFORM: windows
+          QT_SCALE_FACTOR: '1'
+        run: |
+          python -m kmtoolkit desktop --smoke-test
+          if ($LASTEXITCODE) { exit 1 }
+          python -m unittest discover -s tests -p "test_rc19_status.py" -v
+          if ($LASTEXITCODE) { exit 1 }
+          python windows/preview.py
       - name: Offline desktop screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -60,6 +68,7 @@ jobs:
           if-no-files-found: error
           path: out/preview/*.png
       - name: Build and verify isolated native package
+        if: "!contains(github.event.head_commit.message, '[preview only]')"
         id: package
         shell: pwsh
         run: |
@@ -87,7 +96,7 @@ jobs:
             out/*/*-Portable.zip
             out/*/SHA256SUMS
   apple:
-    if: github.repository == 'melihtk/km-bmw-toolkit'
+    if: github.repository == 'melihtk/km-bmw-toolkit' && !contains(github.event.head_commit.message, '[preview only]')
     runs-on: macos-15
     timeout-minutes: 18
     env:

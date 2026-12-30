@@ -4,6 +4,7 @@ import sys
 from unittest.mock import patch
 
 from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QRawFont
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -30,6 +31,12 @@ if __name__ == "__main__":
         home = Home(Manager())
         home.resize(1240, 805)
         capture(home, "rc19-home")
+        raw = QRawFont.fromFont(home.link.head.font())
+        if not raw.isValid() or not all(raw.supportsCharacter(ord(c)) for c in "KM Verbindung äÖüß"):
+            raise RuntimeError("Missing German font support")
+        print("Native UI", app.platformName(), raw.familyName())
+        home.resize(855, 600)
+        capture(home, "rc19-compact")
         for cls, page in [(F22, "rc19-f22"), (EcuScan, "rc19-inventory")]:
             dialog = cls(home)
             capture(dialog, page)
