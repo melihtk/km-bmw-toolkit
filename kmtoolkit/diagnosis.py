@@ -300,6 +300,9 @@ class Reader(QDialog):
         self.lookup=QPushButton("Fehlercode nachschlagen · offline, ohne Fahrzeug")
         self.lookup.clicked.connect(self.explain_code)
         box.addWidget(self.lookup)
+        self.journal=QPushButton("DPF-Beobachtungen · Head-Unit-Werte festhalten")
+        self.journal.clicked.connect(self.open_journal)
+        box.addWidget(self.journal)
         self.view=QPlainTextEdit()
         self.view.setReadOnly(True)
         box.addWidget(self.view)
@@ -359,11 +362,15 @@ class Reader(QDialog):
             self.view.setPlainText("\n".join(describe(explain(code)))+"\n\nNur Erklärung aus der KM-Fehlerdatenbank · kein Fahrzeugzugriff.")
         except ValueError:
             self.view.setPlainText("Kein gültiger OBD-Code. Format wie P2002, P0401 oder U0100.")
+    def open_journal(self):
+        if self.busy:return
+        from .dpf_panel import Journal
+        Journal(self).exec()
     def run(self,adapter_only=False):
         if self.busy or not self.read.isEnabled():return
         self.busy=True
         self.reset()
-        controls=(self.port,self.rate,self.refresh,self.file,self.confirm,self.service,self.lookup)
+        controls=(self.port,self.rate,self.refresh,self.file,self.confirm,self.service,self.lookup,self.journal)
         for control in controls:control.setEnabled(False)
         self.view.clear()
         self.status.setText("Adapter prüfen …" if adapter_only else "Adapter und OBD-II prüfen · bis 19 Sekunden")
