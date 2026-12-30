@@ -122,13 +122,16 @@ class Workshop(QDialog):
         root.setContentsMargins(22,18,22,18)
         root.setSpacing(12)
         top=QHBoxLayout()
-        top.addWidget(label("KM   /   WERKSTATT     •     RC16","accent"))
+        top.addWidget(label("KM   /   WERKSTATT     •     RC17","accent"))
         top.addStretch()
         top.addWidget(label("●  Nicht verbunden    /    Einzelabfragen","muted"))
         root.addLayout(top)
         titlebar=QHBoxLayout()
         titlebar.addWidget(label("Diagnose & Messwerte","title"))
         titlebar.addStretch()
+        self.drive=QPushButton("KM Drive")
+        self.drive.clicked.connect(self.open_drive)
+        titlebar.addWidget(self.drive)
         self.book=QPushButton("Fahrzeugakte")
         self.book.setObjectName("main")
         self.book.clicked.connect(self.open_cases)
@@ -225,6 +228,12 @@ class Workshop(QDialog):
         self.device_info.setText(adapters.PROFILES[key].capability)
         self.format.setCurrentIndex(max(0,self.format.findData(key)))
         self.read.setVisible(key=="elm")
+
+    def open_drive(self):
+        from .drive_ui import Drive
+        dlg=Drive(self)
+        dlg.exec()
+        dlg.deleteLater()
 
     def open_cases(self):
         from .casebook import CaseBook

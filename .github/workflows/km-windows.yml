@@ -1,7 +1,7 @@
 name: KM Workshop Windows
 on:
   push:
-    branches: [rc16]
+    branches: [rc17]
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,26 @@ jobs:
           python -m pip install --only-binary=:all: --require-hashes -r requirements-win64.lock
       - name: Start desktop
         run: python -m kmtoolkit desktop --smoke-test
+      - name: Compile and run isolated C++ host checks
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $root = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$root) { throw 'MSVC required' }
+          $vcvars = Join-Path $root 'VC\Auxiliary\Build\vcvars64.bat'
+          $commands = @(
+            '@echo off',
+            ('call "' + $vcvars + '"'),
+            'if errorlevel 1 exit /b 1',
+            'cl /nologo /std:c++14 /W4 /EHsc /Fe"%RUNNER_TEMP%\km-drive-check.exe" /Fo"%RUNNER_TEMP%\km-drive-check.obj" native\km_drive\check.cpp',
+            'if errorlevel 1 exit /b 1',
+            '"%RUNNER_TEMP%\km-drive-check.exe"',
+            'exit /b %ERRORLEVEL%'
+          )
+          $batch = Join-Path $env:RUNNER_TEMP 'km-drive-host.cmd'
+          $commands | Set-Content -Encoding ascii -LiteralPath $batch
+          & $batch
+          if ($LASTEXITCODE) { exit 1 }
       - name: Run regression suite
         timeout-minutes: 6
         run: |
@@ -49,7 +69,7 @@ jobs:
         if: steps.package.outputs.verified == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: KM-RC16-Windows-x64-TEST
+          name: KM-RC17-Windows-x64-TEST
           retention-days: 1
           if-no-files-found: error
           compression-level: 0

@@ -5,7 +5,7 @@ import re
 import urllib.request
 from pathlib import Path
 
-VERSION = "2.3.0-rc16"
+VERSION = "2.3.0-rc17"
 REPO = "melihtk/km-bmw-toolkit"
 ROOT = "https://github.com/" + REPO + "/releases"
 API = "https://api.github.com/repos/" + REPO + "/releases/latest"

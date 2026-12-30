@@ -1,3 +1,10 @@
+## 2.3.0-rc17 · KM Drive
+
+- Native Qt-Instrumente für abgeschlossene Messungen und Aktenvergleiche.
+- Überprüfte Einheit, Unterstützungsmaske, Quelle und Zeitabstand für gespeicherte Messgruppen. Keine zusätzliche Fahrzeugabfrage.
+- Separates C++-Hostmodell und optionale Zeichenschnittstelle. Keine Installation im Fahrzeug.
+- [Anleitung, Testgrenzen und Upstream-Lizenzen](docs/RC17.md)
+
 ## 2.3.0-rc16 · Werkstatt und Referenzvergleich
 
 - Serielle Einzelabfrage erst nach bestätigter Adapterantwort, erneuter Prüfung und separater Bestätigung. Bei Wechsel und Zeitüberschreitung erneute Prüfung nötig.

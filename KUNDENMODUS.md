@@ -1,6 +1,6 @@
-# RC16 · Bedienung und Grenzen
+# RC17 · Bedienung und Grenzen
 
-[Windows, Adapter, Messwerte, Berichte und Deinstallation](RC16.md) · [Online-Handbuch](https://github.com/melihtk/km-bmw-toolkit/blob/rc16/docs/RC16.md)
+[KM Drive, Messungen und Grenzen](RC17.md) · [Online-Handbuch](https://github.com/melihtk/km-bmw-toolkit/blob/rc17/docs/RC17.md)
 
 [Start und Tests](README.md#windows) · [ECU-Dateien](docs/ECU-Dateien.md) · [Kompatibilität](docs/RC10.md)
 
@@ -9,6 +9,8 @@ Der Start ist offline. Unter **Werkzeuge** findest du Dateivergleich, Diagnosebe
 Die Community-Beta ist für lokale Tests mit synthetischen Eingaben vorgesehen. Die serielle Schnittstelle unterstützt nach Bestätigung einzelne ELM327-Anfragen zu unterstützten Messwerten, gespeicherten Fehlern und Identifikation. Die lokale Portliste beweist keine Verbindung. Der [ENET-Abgleich](docs/RC11.md) ist experimentell. Keine Fahrzeugfreigabe oder automatische Inventur. Die GitHub-Prüfung startet manuell und installiert ohne vertrauenswürdige Signatur nichts.
 
 **Werkstatt → Fahrzeugakte** speichert auf Wunsch bereinigte Berichtsauszüge und vergleicht zwei Messungen. Vor einem Versionswechsel unter **Werkzeuge → Lokale Daten sichern und wiederherstellen** die Profildaten sichern. Berichte und Originaldateien außerhalb des Profils separat aufbewahren.
+
+**Werkstatt → KM Drive** zeigt ausschließlich vorliegende Messungen. Kein Live-Dashboard auf einer Headunit. [Bisherige Setup-Anleitung](RC16.md)
 
 ## Inventur
 
