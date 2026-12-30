@@ -1,6 +1,6 @@
-# KM Fahrzeug-Toolkit RC18 · Windows components
+# KM Fahrzeug-Toolkit RC19 · Windows components
 
-Die RC18-Prüffassung richtet sich an alle Interessierten für lokale Tests. Die nachfolgenden Hinweise gelten für die jeweiligen Komponenten. Der Versionsstand steht im mitgelieferten SBOM.json. Die Testfassung enthält keine Fahrzeugfirmware, OEM-Diagnosedaten, Freischaltungen oder Adaptertreiber.
+Die RC19-Prüffassung richtet sich an alle Interessierten für lokale Tests. Die nachfolgenden Hinweise gelten für die jeweiligen Komponenten. Der Versionsstand steht im mitgelieferten SBOM.json. Die Testfassung enthält keine Fahrzeugfirmware, OEM-Diagnosedaten, Freischaltungen oder Adaptertreiber.
 
 ## Qt, PySide6 Essentials and Shiboken6
 

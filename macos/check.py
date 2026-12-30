@@ -57,7 +57,7 @@ app = BUNDLE(coll, name='KM-Toolkit.app', icon={str(scratch/'km.icns')!r},
     run("codesign", "--verify", "--deep", "--strict", built)
     run("ditto", built, package / built.name)
     shutil.copytree(ROOT / "LICENSES", package / "LICENSES")
-    for doc in ("LICENSE.md", "docs/RC18.md"):
+    for doc in ("LICENSE.md", "docs/RC19.md"):
         shutil.copy2(ROOT / doc, package)
     source = Path(sysconfig.get_path("stdlib")) / "LICENSE.txt"
     if not source.exists():

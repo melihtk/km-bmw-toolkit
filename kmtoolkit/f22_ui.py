@@ -46,7 +46,7 @@ class F22(QDialog):
         self.result.setReadOnly(True)
         self.result.setMinimumHeight(138)
         layout.addWidget(self.result, 1)
-        layout.addWidget(label("Einmalige Abfrage · FIN nur im Arbeitsspeicher · F22-Hardwaretest offen",
+        layout.addWidget(label("Einmalige Abfrage · FIN nur im Arbeitsspeicher · Hardwaretest offen",
                                "muted", True))
         actions = QHBoxLayout()
         close = QPushButton("Schließen")
@@ -143,14 +143,17 @@ class F22(QDialog):
         if isinstance(answer, f22.Gateway):
             self.gateway = answer
             self.status.setText("Kurz-FIN abgleichen    /    …" + answer.fin[-7:])
-            self.result.setPlainText("Stimmen die letzten sieben Stellen am eigenen F22 überein?\n"
+            self.result.setPlainText("Stimmen die letzten sieben Stellen am eigenen Fahrzeug überein?\n"
                 "Nur dann innerhalb einer Minute bestätigen. Bei Abweichung schließen.")
         else:
             self.status.setText("Einzelmessung   ·   " + datetime.now().strftime("%H:%M:%S") +
                                 "    /    Verbindung beendet")
-            self.result.setPlainText(f22.describe(answer))
+            self.show_answer(answer)
             self.timer.setInterval(850)
         self.busy(False)
+
+    def show_answer(self, answer):
+        self.result.setPlainText(f22.describe(answer))
 
     def done(self, value):
         self.reset()

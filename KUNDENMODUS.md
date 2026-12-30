@@ -1,4 +1,6 @@
-# RC18 · Bedienung und Grenzen
+# RC19 · Bedienung und Grenzen
+
+**Verbindung wählen → BMW ENET → Steuergeräte & Fehler** · [Anleitung](https://github.com/melihtk/km-bmw-toolkit/blob/rc19/docs/RC19.md). Nur lesend und noch ohne Fahrzeugabnahme.
 
 **Verbindung wählen → BMW ENET → F22 · I-Stufe & WLAN** · [Anleitung](https://github.com/melihtk/km-bmw-toolkit/blob/rc18/docs/RC18.md). Nur eine ausdrücklich bestätigte Einzelmessung. Kein Antennentest und keine Freigabe für ID6 oder CarPlay.
 

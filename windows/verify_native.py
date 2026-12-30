@@ -25,7 +25,7 @@ def main():
         if checksum+"  "+item.name not in sums:raise ValueError("SHA-256")
     with zipfile.ZipFile(portable) as archive:
         paths=archive.namelist()
-        if "RC18.md" not in paths or "RC17.md" not in paths or any("drive-offline" in n.lower() or "nbte_canvas" in n.lower() or n.lower().endswith((".nbtr",".nbtd",".hpp",".cpp")) for n in paths):
+        if "RC19.md" not in paths or "RC18.md" not in paths or "RC17.md" not in paths or any("drive-offline" in n.lower() or "nbte_canvas" in n.lower() or n.lower().endswith((".nbtr",".nbtd",".hpp",".cpp")) for n in paths):
             raise ValueError("Unexpected host or missing drive documentation")
         if archive.testzip() or "KM-BMW-Toolkit.exe" not in paths or "SBOM.json" not in paths:
             raise ValueError("Portable-Paket")

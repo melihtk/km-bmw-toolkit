@@ -1,3 +1,10 @@
+## 2.3.0-rc19 · Steuergeräte und Fehlerspeicher
+
+- [Steuergeräteliste, Softwarestände und Fehlerspeicher](docs/RC19.md) der BMW F-Reihen über ENET. Nur lesend, Adressen kommen vom Gateway. Kein Fahrzeugtest.
+- Stand als JSON ohne FIN sichern und mit einem früheren Stand vergleichen. Fehlende Antworten bleiben offen.
+- Kennungen und Strukturhinweise in ECU-Dateien.
+- „&“ in den Schaltflächen des Verbindungsassistenten wird wieder richtig angezeigt.
+
 ## 2.3.0-rc18 · F22 und ENET
 
 - [Direkte Einzelprüfung](docs/RC18.md) mit lokaler Bestätigung, zeitlich begrenztem FIN-Abgleich und drei VCM-Einträgen.

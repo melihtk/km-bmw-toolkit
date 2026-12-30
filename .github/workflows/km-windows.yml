@@ -1,7 +1,7 @@
 name: KM Workshop Desktop
 on:
   push:
-    branches: [rc18]
+    branches: [rc19]
 permissions:
   contents: read
 jobs:
@@ -69,7 +69,7 @@ jobs:
         if: steps.package.outputs.verified == 'true' && !contains(github.event.head_commit.message, '[no artifact]')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: KM-RC18-Windows-x64-TEST
+          name: KM-RC19-Windows-x64-TEST
           retention-days: 1
           if-no-files-found: error
           compression-level: 0
@@ -110,7 +110,7 @@ jobs:
         run: |
           python -m kmtoolkit doctor
           python -m kmtoolkit desktop --smoke-test
-          python -m unittest discover -s tests -p "test_rc18*.py" -v
+          python -m unittest discover -s tests -p "test_rc1[89]*.py" -v
       - name: Build, unpack and smoke-test local app without publishing
         run: python macos/check.py
       - name: Run desktop regression suite

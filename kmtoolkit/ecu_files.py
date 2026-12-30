@@ -112,9 +112,11 @@ def inspect(paths, manual, dbpath=None):
     hints={k:file_hint(p,stamps[k]) for k,p in paths.items()}
     same = None if len(files) == 1 else files["original"] == files["comparison"]
     from .binary_view import changes, lookup
+    from .ecu_ident import identify
+    found = {k:identify(local(p),files[k]) for k,p in paths.items()}
     delta = changes(paths, files) if len(files)==2 else None
     refs = {key:lookup(dbpath,item,{k:v.strip() for k,v in manual.items()}) for key,item in files.items()}
-    return {"schema": "km.ecu.files/2", "file_hints":hints, "byte_comparison":delta, "local_references":refs,
+    return {"schema": "km.ecu.files/2", "file_hints":hints, "file_identification":found, "byte_comparison":delta, "local_references":refs,
             "catalog_schema":1, "map_definition_verified":False, "ecu_checksum_verified":False, "checked_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "manual_unverified": {k: v.strip() or None for k, v in manual.items()},
             "measured": files, "size_and_sha256_match": same,
@@ -167,6 +169,7 @@ def save(paths, manual, previous, target, archive, dbpath=None):
 
 
 def describe(report):
+    from .ecu_ident import describe as describe_ident
     result = ["IDENTIFIKATION    /    Lokale Prüfung"]
     if report.get("catalog_selection", {}).get("selection") in ("manual", "model"):
         v = report["catalog_selection"]
@@ -179,7 +182,8 @@ def describe(report):
             item = report["measured"][role]
             result.extend([f"{title}   ·   {item['bytes']:,} Bytes".replace(",", "."),
                            "Dateityp  "+report["file_hints"][role],
-                           "SHA-256   " + item["sha256"], ""])
+                           "SHA-256   " + item["sha256"],
+                           *describe_ident(report["file_identification"][role]), ""])
     result.append({None: "Keine Vergleichsdatei", True: "Größe und SHA-256 stimmen überein",
                    False: "Dateien unterscheiden sich"}[report["size_and_sha256_match"]])
     for key,ref in report["local_references"].items():

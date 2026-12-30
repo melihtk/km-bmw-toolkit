@@ -14,7 +14,7 @@ METHODS={
     "opcom":("Opel OP-COM · Bericht","Im Originalprogramm Fehler als Text speichern. Im Bericht OP-COM wählen. Kein direkter Zugriff auf die OP-COM-Hardware."),
     "vag":("VW / Audi · VCDS-Bericht","Auto-Scan als Text einlesen. Nur erkannte Adressblöcke und standardisierte Codezeilen werden ausgewertet."),
     "ble":("vLinker · BLE oder WLAN ohne COM-Port","Kein direkter BLE- oder WLAN-Transport. Berichte lokal auswerten. Nur bei dokumentiertem virtuellem COM-Port mit ELM-Modus den seriellen Weg verwenden."),
-    "enet":("BMW ENET","F22 direkt am ENET-Kabel prüfen. WLAN nur mit bestätigtem NBT Evo. Alternativ FIN einer F-Reihe an bekannter Gateway-IP abgleichen."),
+    "enet":("BMW ENET","Steuergeräte, Softwarestände und Fehlerspeicher einer F-Reihe direkt am ENET-Kabel lesen. F22 zusätzlich mit I-Stufe. WLAN nur mit bestätigtem NBT Evo. Alternativ FIN einer F-Reihe an bekannter Gateway-IP abgleichen."),
     "kcan":("BMW K+DCAN","K-CAN im Fahrzeug ist nicht das K+DCAN-Diagnosekabel. Ein USB-Treiber kann einen COM-Port bereitstellen. Der BMW-Protokolltreiber fehlt in dieser Version. Diesen Anschluss nicht als ELM327 verwenden."),
     "icom":("BMW ICOM","ICOM nutzt eine eigene Schnittstelle über LAN. Die PC-Prüfung erkennt keine ICOM-Geräte. Diese Version enthält keinen ICOM-Client."),
     "j2534":("J2534 · Pass-Thru","Windows kann registrierte Pass-Thru-Treiber auflisten. Die Registrierung bestätigt keine angeschlossene Hardware. Keine Treiber-DLL wird geladen."),
@@ -81,10 +81,13 @@ class Connections(QDialog):
         self.bmw=QPushButton()
         self.bmw.clicked.connect(self.identify)
         row.addWidget(self.bmw)
-        self.f22=QPushButton("F22 · I-Stufe & WLAN")
+        self.f22=QPushButton("F22 · I-Stufe && WLAN")
         self.f22.setObjectName("main")
         self.f22.clicked.connect(self.open_f22)
         row.addWidget(self.f22)
+        self.scan=QPushButton("Steuergeräte && Fehler")
+        self.scan.clicked.connect(self.open_scan)
+        row.addWidget(self.scan)
         self.report=QPushButton("Bericht auswerten")
         self.report.clicked.connect(self.accept)
         row.addWidget(self.report)
@@ -108,6 +111,7 @@ class Connections(QDialog):
     def changed(self):
         k=self.choice.currentData()
         self.f22.setVisible(k=="enet")
+        self.scan.setVisible(k=="enet")
         self.bmw.setVisible(k in ("enet","kcan","file"))
         self.bmw.setText("Gateway-FIN prüfen" if k=="enet" else "EdiabasTest importieren")
         self.help.setText(METHODS[k][1])
@@ -151,6 +155,12 @@ class Connections(QDialog):
     def open_f22(self):
         from .f22_ui import F22
         dialog=F22(self)
+        dialog.exec()
+        dialog.deleteLater()
+
+    def open_scan(self):
+        from .ecu_scan_ui import EcuScan
+        dialog=EcuScan(self)
         dialog.exec()
         dialog.deleteLater()
 
