@@ -1,6 +1,7 @@
 """Windows per-user installer. Version directories never replace user data."""
 import sys
 import ctypes
+import base64
 import hashlib
 import os
 from pathlib import Path
@@ -52,6 +53,7 @@ def known(folder):
 
 
 def shortcut(folder,exe):
+    exe=exe.resolve(strict=True)
     folder.mkdir(parents=True,exist_ok=True)
     final=folder/"KM BMW Toolkit RC15.lnk"
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
@@ -92,17 +94,24 @@ def install(root,desktop,progress,folders=None):
             warnings.append(name+" nicht eingerichtet · "+str(error))
     return warnings
 
-def remove_shortcut(folder,exe):
+def verified_link(folder,exe):
+    # Resolve while the file still exists. Windows can expand short paths and
+    # track moves, causing a stale or unexpected target after a directory rename.
     link=folder/"KM BMW Toolkit RC15.lnk"
-    if not link.is_file() or link.is_symlink():return
+    if not link.is_file() or link.is_symlink():return None
+    original=digest(link)
     ps=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
     code="""$ErrorActionPreference='Stop'
 $link=(New-Object -ComObject WScript.Shell).CreateShortcut($env:KM_LINK)
-if($link.TargetPath -ne $env:KM_TARGET -or $link.Arguments){exit 7}"""
-    subprocess.run([str(ps),"-NoProfile","-NonInteractive","-Command",code],check=True,
-                   env=dict(os.environ,KM_LINK=str(link),KM_TARGET=str(exe)),timeout=15,
-                   creationflags=subprocess.CREATE_NO_WINDOW)
-    link.unlink()
+if($link.Arguments -or !$link.TargetPath){exit 7}
+[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($link.TargetPath))"""
+    answer=subprocess.run([str(ps),"-NoProfile","-NonInteractive","-Command",code],
+                          env=dict(os.environ,KM_LINK=str(link)),timeout=15,check=True,
+                          capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW)
+    target=Path(base64.b64decode(answer.stdout.strip(),validate=True).decode("utf-16-le"))
+    if target not in (exe,exe.resolve(strict=True)) or digest(link)!=original:
+        raise ValueError("Verknüpfungsziel stimmt nicht überein")
+    return link,original
 
 
 def remove(root,progress,folders=None):
@@ -128,6 +137,13 @@ def remove(root,progress,folders=None):
                 raise ValueError("Datei geändert. Alle Dateien bleiben erhalten.")
             manifest[entry.filename]=value
     if "KM-BMW-Toolkit.exe" not in manifest:raise ValueError("Anwendung fehlt")
+    links=[]
+    notes=[]
+    for folder in (2,16):
+        try:
+            candidate=verified_link(known(folder) if folders is None else folders[folder],dest/"KM-BMW-Toolkit.exe")
+            if candidate:links.append(candidate)
+        except Exception:notes.append("Abweichende oder gesperrte Verknüpfung erhalten.")
     progress(48,"Version deaktivieren")
     recovery=Path(tempfile.mkdtemp(prefix="Daten-"+VERSION+"-",dir=root))
     retired=recovery/"Dateien"
@@ -135,10 +151,11 @@ def remove(root,progress,folders=None):
     except OSError:
         recovery.rmdir()
         raise
-    notes=[]
-    for folder in (2,16):
-        try:remove_shortcut(known(folder) if folders is None else folders[folder],dest/"KM-BMW-Toolkit.exe")
-        except Exception:notes.append("Abweichende oder gesperrte Verknüpfung erhalten.")
+    for link,expected in links:
+        try:
+            if link.is_symlink() or digest(link)!=expected:raise ValueError()
+            link.unlink()
+        except (OSError,ValueError):notes.append("Abweichende oder gesperrte Verknüpfung erhalten.")
     progress(65,"Nur geprüfte Programmdateien entfernen")
     dirs={retired}
     for name,value in manifest.items():
@@ -169,13 +186,19 @@ def package_check():
         dest=root/VERSION
         if not (dest/"KM-BMW-Toolkit.exe").is_file():return 11
         if not all((x/"KM BMW Toolkit RC15.lnk").is_file() for x in folders.values()):return 12
+        try:
+            for folder in folders.values():
+                if not verified_link(folder,dest/"KM-BMW-Toolkit.exe"):return 17
+        except ValueError:return 18
+        except subprocess.SubprocessError:return 19
         if any(dest.rglob("KM-Diagnose.html")):return 13
         (dest/"Bericht.txt").write_text("keep")
         try:install(root,False,quiet,folders)
         except FileExistsError:pass
         else:return 14
         remove(root,quiet,folders)
-        if dest.exists() or any((x/"KM BMW Toolkit RC15.lnk").exists() for x in folders.values()):return 15
+        if dest.exists():return 15
+        if any((x/"KM BMW Toolkit RC15.lnk").exists() for x in folders.values()):return 20
         saved=list(root.rglob("Bericht.txt"))
         if old.read_text()!="unchanged" or len(saved)!=1 or saved[0].read_text()!="keep":return 16
         return 0

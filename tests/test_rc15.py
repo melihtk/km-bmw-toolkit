@@ -213,3 +213,21 @@ function Read-Reply([string]$q) {
         with self.assertRaises(ValueError):r.redacted(r.from_doc(inv))
         inv["units"].append(dict(row,address="0x1"))
         with self.assertRaises(ValueError):r.from_doc(inv)
+
+    @unittest.skipUnless(d.os.name=="nt","Windows shell link test")
+    def test_shortcut_target_before_move(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from windows import setup
+        with TemporaryDirectory(prefix="KM test ä ") as temp:
+            root=Path(temp)
+            target=root/"App with spaces"/"KM-BMW-Toolkit.exe"
+            target.parent.mkdir()
+            target.write_bytes(b"fixture")
+            alt=root/"other.exe"
+            alt.write_bytes(b"fixture")
+            setup.shortcut(root,target)
+            link,checksum=setup.verified_link(root,target)
+            self.assertEqual(setup.digest(link),checksum)
+            with self.assertRaises(ValueError):setup.verified_link(root,alt)
+            self.assertTrue(link.exists())
