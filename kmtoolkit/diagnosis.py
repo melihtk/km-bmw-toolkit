@@ -60,6 +60,23 @@ try {
   $result|ConvertTo-Json -Compress
   return
  }
+ if($env:KM_SERVICE -eq 'carinfo'){
+  $stage='vehicle'
+  $caps=Read-Reply '0100'
+  $data=($caps -replace '^0100\s+','' -replace ' ','')
+  if($data -notmatch '^4100[0-9A-F]{8}$'){throw 'Response'}
+  $bits=[Convert]::ToUInt32($data.Substring(4),16)
+  $stage='values'
+  $result=@{identity=$id;caps=$caps}
+  foreach($pidNo in @(4,5,11,12,13,15,16,17)){
+   if($bits -band (1 -shl (32-$pidNo))){
+    $q='01'+$pidNo.ToString('X2')
+    $result[$q]=Read-Reply $q
+   }
+  }
+  $result|ConvertTo-Json -Compress
+  return
+ }
  $stage='vehicle'
  $caps=Read-Reply '0100'
  $data=($caps -replace '^0100\s+','' -replace ' ','')
@@ -154,7 +171,7 @@ ERRORS={
 
 def snapshot(port,baud,adapter_only=False,service="01"):
     from .obd_info import INFO,report
-    if service not in ("01","03",*INFO):raise ReadFailure("info")
+    if service not in ("01","03","carinfo",*INFO):raise ReadFailure("info")
     if not re.fullmatch(r"COM[1-9][0-9]{0,2}",port) or port not in ports() or baud not in ("38400","9600","115200"):
         raise ReadFailure("port")
     ps=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
@@ -168,6 +185,14 @@ def snapshot(port,baud,adapter_only=False,service="01"):
         raise ReadFailure(data["failure"])
     if adapter_only:
         return identity(data)
+    if service=="carinfo":
+        from .car_info import snapshot as car_snapshot
+        try:
+            identity(data)
+            replies={k:v for k,v in data.items() if isinstance(k,str) and re.fullmatch("01[0-9A-F]{2}",k)}
+            return car_snapshot(replies,datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        except (ValueError,KeyError,TypeError) as error:
+            raise ReadFailure("values") from error
     try:
         if service!="01":
             try:return report(data,service,identity(data))
@@ -242,7 +267,7 @@ class Reader(QDialog):
         self.read=QPushButton("Einmal lesen")
         for v in (self.port,self.refresh,self.rate,self.probe,self.read):row.addWidget(v)
         self.service=QComboBox()
-        for title,key in [("Messwerte   /   Kühlmittel, Drehzahl, Tempo","01"),("Kalibrierungskennung   /   CALID","0904"),("Prüfwert   /   CVN","0906"),("Steuergerätename   /   ECU","090A"),("Gespeicherte OBD-Fehler lesen   /   03","03"),("FIN lokal anzeigen   /   kein Export","0902")]:
+        for title,key in [("Messwerte   /   Kühlmittel, Drehzahl, Tempo","01"),("KM Car Info   /   Live-Messwerte, nur lesen","carinfo"),("Kalibrierungskennung   /   CALID","0904"),("Prüfwert   /   CVN","0906"),("Steuergerätename   /   ECU","090A"),("Gespeicherte OBD-Fehler lesen   /   03","03"),("FIN lokal anzeigen   /   kein Export","0902")]:
             self.service.addItem(title,key)
         self.service.currentIndexChanged.connect(self.reset)
         box.addWidget(self.service)
@@ -255,6 +280,9 @@ class Reader(QDialog):
         self.file=QPushButton("Steuergerätebericht öffnen · KM JSON")
         self.file.clicked.connect(self.load)
         box.addWidget(self.file)
+        self.lookup=QPushButton("Fehlercode nachschlagen · offline, ohne Fahrzeug")
+        self.lookup.clicked.connect(self.explain_code)
+        box.addWidget(self.lookup)
         self.view=QPlainTextEdit()
         self.view.setReadOnly(True)
         box.addWidget(self.view)
@@ -304,11 +332,21 @@ class Reader(QDialog):
             self.view.setPlainText("\n".join(rows))
         except (OSError,ValueError,KeyError,TypeError,RecursionError):
             self.view.setPlainText("Bericht ungültig oder unvollständig. Keine Zuordnung.")
+    def explain_code(self):
+        if self.busy:return
+        from PySide6.QtWidgets import QInputDialog
+        from .dtc_reference import explain,describe
+        code,ok=QInputDialog.getText(self,"KM-Fehlerdatenbank","OBD-Code eingeben (z. B. P2002):")
+        if not ok or not code.strip():return
+        try:
+            self.view.setPlainText("\n".join(describe(explain(code)))+"\n\nNur Erklärung aus der KM-Fehlerdatenbank · kein Fahrzeugzugriff.")
+        except ValueError:
+            self.view.setPlainText("Kein gültiger OBD-Code. Format wie P2002, P0401 oder U0100.")
     def run(self,adapter_only=False):
         if self.busy or not self.read.isEnabled():return
         self.busy=True
         self.reset()
-        controls=(self.port,self.rate,self.refresh,self.file,self.confirm,self.service)
+        controls=(self.port,self.rate,self.refresh,self.file,self.confirm,self.service,self.lookup)
         for control in controls:control.setEnabled(False)
         self.view.clear()
         self.status.setText("Adapter prüfen …" if adapter_only else "Adapter und OBD-II prüfen · bis 19 Sekunden")
@@ -325,10 +363,26 @@ class Reader(QDialog):
                 result=task.result()
             if adapter_only:
                 self.view.setPlainText("Adapterantwort · "+result+"\\nFahrzeug nicht abgefragt. Kennung ist kein Echtheitsnachweis. Port geschlossen.")
+            elif service=="carinfo":
+                from .car_info import report_lines,consumption
+                values={s["key"]:s["value"] for s in result["sensors"]}
+                lpk=consumption(values.get("fuel_rate"),values.get("speed"))
+                extra="" if lpk is None else "\nVerbrauch · %g L/100 km · aus Kraftstoffrate und Tempo"%lpk
+                self.view.setPlainText("KM Car Info · "+result["measured_utc"]+" · OBD-II Mode 01 · Einzelmessung · nur lesen\n\n"+
+                    "\n".join(report_lines(result))+extra)
+                self.report=result
+                self.save.setEnabled(True)
             elif service!="01":
+                body="\n".join(result["values"]) or "Keine gespeicherten Codes in dieser Antwort."
+                if service=="03" and result["values"]:
+                    from .dtc_reference import explain,describe
+                    blocks=[]
+                    for code in result["values"]:
+                        try:blocks.append("\n".join(describe(explain(code))))
+                        except ValueError:blocks.append(code+" · Code nicht lesbar")
+                    body="\n\n".join(blocks)
                 self.view.setPlainText(result["label"]+"   /   "+result["measured_utc"]+
-                    "\nOBD-II CAN · Einzelantwort · Port geschlossen\n\n"+
-                    ("\n".join(result["values"]) or "Keine gespeicherten Codes in dieser Antwort.")+
+                    "\nOBD-II CAN · Einzelantwort · Port geschlossen\n\n"+body+
                     "\n\nKeine vollständige Steuergeräteinventur oder Firmware-Datei.")
                 if service!="0902":
                     self.report=result
