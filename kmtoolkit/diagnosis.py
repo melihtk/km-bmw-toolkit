@@ -74,6 +74,23 @@ try {
     $result[$q]=Read-Reply $q
    }
   }
+  if($bits -band 1){
+   $m1=Read-Reply '0120'
+   $h1=($m1 -replace '^0120\s+','' -replace ' ','')
+   if($h1 -match '^4120[0-9A-F]{8}$' -and ([Convert]::ToUInt32($h1.Substring(4),16) -band 1)){
+    $m2=Read-Reply '0140'
+    $h2=($m2 -replace '^0140\s+','' -replace ' ','')
+    if($h2 -match '^4140[0-9A-F]{8}$'){
+     $b2=[Convert]::ToUInt32($h2.Substring(4),16)
+     foreach($pidNo in @(66,92,94)){
+      if($b2 -band (1 -shl (32-($pidNo-64)))){
+       $q='01'+$pidNo.ToString('X2')
+       $result[$q]=Read-Reply $q
+      }
+     }
+    }
+   }
+  }
   $result|ConvertTo-Json -Compress
   return
  }
