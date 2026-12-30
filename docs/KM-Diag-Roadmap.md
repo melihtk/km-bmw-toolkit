@@ -11,7 +11,7 @@ Diese Roadmap ist bewusst in zwei Teile geteilt: was gebaut wird, und was **nich
 ### Phase 1 · Auslesen (Grundlage)
 - **Car Info (live, lesend):** Drehzahl, Tempo, Kühlmittel-, Öl-, Ansauglufttemperatur, Motorlast, Drosselklappe, Luftmasse, Saugrohrdruck, Steuergerätespannung. Über ELM327, Einzel-Snapshot wie `diagnosis.py` („nur im Stand"). → `kmtoolkit/car_info.py` (fertig, getestet)
 - **ECO / Verbrauch:** Kraftstoffrate (OBD-II 01 5E, sofern das Fahrzeug sie bereitstellt) und momentaner Verbrauch in L/100 km aus Rate + Tempo. → `car_info.py` (fertig, getestet)
-- **DPF-Monitor (lesend):** Rußmasse, Differenzdruck, Regenerationsstatus/-historie. Standard-OBD liefert das nur begrenzt; die vollständigen Werte sind BMW-spezifische UDS-DIDs (Mode 22) und müssen mit **echten Captures vom Fahrzeug** validiert werden — keine geratenen DIDs.
+- **DPF-Monitor (lesend):** Rußmasse, Differenzdruck, Regenerationsstatus/-historie. Standard-OBD liefert das nur begrenzt; die vollständigen Werte sind BMW-spezifische UDS-DIDs (Mode 22) und müssen mit **echten Captures vom Fahrzeug** validiert werden — keine geratenen DIDs. → **Fundament fertig:** `kmtoolkit/uds.py` (Service 0x22 bauen/parsen, ISO-14229-NRC-Tabelle, Standard-DIDs, DID-Register, getestet) + Mitschnitt-Anleitung `docs/KM-DPF-Capture.md`. `DPF_SIGNALS` ist leer, bis Captures validiert sind.
 
 ### Phase 2 · Fehler verstehen
 - **Fehler auslesen:** gespeicherte OBD-Codes (Mode 03), vorhanden über `obd_info.py`. Später: pending (07), permanent (0A).
