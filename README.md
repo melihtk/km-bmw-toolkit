@@ -3,9 +3,11 @@
 # KM Fahrzeug-Toolkit · Professional Workshop Edition
 
 **2.3.0-rc19.1 · Windows x64 · interner Mac-Test auf Apple Silicon · Entwicklerfassung**
-[Steuergeräte und Fehlerspeicher](docs/RC19.md) · [Prüfbericht RC18](docs/RC18-Pruefbericht.md) · [F22 · ENET-Anleitung](docs/RC18.md) · [KM Drive · Anleitung und Grenzen](docs/RC17.md) · [Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc19) · [Handbuch DE/EN](docs/RC16.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc19.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
+[Steuergeräte und Fehlerspeicher](docs/RC19.md) · [Prüfbericht RC19.1](docs/RC19-Pruefbericht.md) · [F22 · ENET-Anleitung](docs/RC18.md) · [KM Drive · Anleitung und Grenzen](docs/RC17.md) · [Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc19) · [Handbuch DE/EN](docs/RC16.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc19.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
-![KM Drive im echten Qt-Fenster mit gekennzeichneten synthetischen Testdaten](docs/images/rc17-drive.png)
+![Windows-Startseite mit Verbindungsleiste, Direktaktionen und Modellkatalog im Offlinezustand](docs/images/rc19-home.png)
+
+[Ansicht bei 855 Pixeln](docs/images/rc19-compact.png) · [F22 über ENET](docs/images/rc19-f22.png) · [Steuergeräte lesen](docs/images/rc19-inventory.png) · [KM Drive mit gekennzeichneten Testdaten](docs/images/rc17-drive.png)
 
 ## Deutsch
 
@@ -17,7 +19,7 @@
 
 **KM Drive** · Unter **Werkstatt → KM Drive** eine abgeschlossene Messung oder eine lokale Datei öffnen. Messwerte sind nach Antrieb, Luft und Druck sowie Partikelfilter geordnet. Die Host-Vorschau ist vom [C++-Entwicklungspaket](native/km_drive/) getrennt. Keine Headunit-Installation oder Fahrzeugfreigabe.
 
-**Windows-Testpaket** · Setup, Portable-ZIP und Prüfsummen liegen einen Tag lang beim letzten erfolgreichen [RC19-Lauf](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc19). Für den Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
+**Windows-Testpaket** · Setup, Portable-ZIP und Prüfsummen liegen im [geprüften Paketlauf](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52816295977). Das Paket läuft laut GitHub am 31.12.2026 um 18:48 UTC ab. [Prüfsummen und Testumfang](docs/RC19-Pruefbericht.md#Windows-Testpaket). Für den Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
 
 ZIP vollständig entpacken und Prüfsummen vergleichen. Für die Installation die Setup-EXE wählen. Die portable Ausgabe nach vollständigem Entpacken mit **KM-BMW-Toolkit.exe** starten. Kein Browser, Python, Terminal oder Abo im Betrieb. Zur Deinstallation dasselbe Setup erneut öffnen. [Setup, Rückweg und Prüfgrenzen](docs/RC16.md)
 
@@ -42,7 +44,7 @@ Selecting a make never establishes compatibility. Confirm the adapter, transport
 
 ![Setup der vorigen RC15-Quellfassung](docs/images/rc15-setup.png)
 
-Die Bilder zeigen echte Qt-Fenster unter Linux mit isolierten Testeingaben. RC14 bleibt [separat erhalten](https://github.com/melihtk/km-bmw-toolkit/tree/rc14). Die dortige HTML-Datei bleibt für die historische Regression im Repository und gehört nicht zur Windows-App.
+Die älteren Bilder in dieser Galerie zeigen Qt-Fenster unter Linux mit isolierten Testeingaben. RC14 bleibt [separat erhalten](https://github.com/melihtk/km-bmw-toolkit/tree/rc14). Die dortige HTML-Datei bleibt für die historische Regression im Repository und gehört nicht zur Windows-App.
 
 ## Windows
 
@@ -82,7 +84,7 @@ Nur für Entwickler in einer separaten Windows-Testumgebung. PyInstaller ist ein
 & $py windows/verify_native.py
 ```
 
-Ausgabe unter `out/2.3.0-rc19/`. Die Paketprüfung nutzt ein isoliertes Testverzeichnis.
+Ausgabe unter `out/2.3.0-rc19.1/`. Die Paketprüfung nutzt ein isoliertes Testverzeichnis.
 
 ### Linux x64
 
