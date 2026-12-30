@@ -1,4 +1,6 @@
-# RC17 · Bedienung und Grenzen
+# RC18 · Bedienung und Grenzen
+
+**Verbindung wählen → BMW ENET → F22 · I-Stufe & WLAN** · [Anleitung](https://github.com/melihtk/km-bmw-toolkit/blob/rc18/docs/RC18.md). Nur eine ausdrücklich bestätigte Einzelmessung. Kein Antennentest und keine Freigabe für ID6 oder CarPlay.
 
 [KM Drive, Messungen und Grenzen](RC17.md) · [Online-Handbuch](https://github.com/melihtk/km-bmw-toolkit/blob/rc17/docs/RC17.md)
 

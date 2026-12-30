@@ -148,7 +148,7 @@ class Manager(QWidget):
         super().__init__()
         self.setObjectName("root")
         self.internal=internal
-        self.setWindowTitle("KM BMW Toolkit 2.3.0-rc17   /   Dateien und Diagnose")
+        self.setWindowTitle("KM BMW Toolkit 2.3.0-rc18   /   Dateien und Diagnose")
         screen = QApplication.primaryScreen().availableGeometry()
         self.resize(min(1260,screen.width()-24) if screen.width()>980 else 1210,
                     min(850,screen.height()-64) if screen.height()>700 else 800)
@@ -172,7 +172,7 @@ class Manager(QWidget):
         brand=label(side,"","brand")
         brand.setTextFormat(Qt.TextFormat.RichText)
         brand.setText('<i><span style="color:#ff3949">///</span> KM</i>  Toolkit')
-        label(side,"BMW   /   RC17","caption")
+        label(side,"BMW   /   RC18","caption")
         side.addSpacing(25)
         label(side,"HEADUNITS","caption")
         self.nav = ProfileList()
@@ -560,7 +560,7 @@ class Manager(QWidget):
             report.append(ev.format_report(data))
         self.status.setText(" · ".join(issues) if issues else state)
         self.status.setStyleSheet("color:#ffc081" if issues or self.error or "NICHT PASSEND" in state else "")
-        self.record = {"schema":"km.desktop/2.1", "version":"2.3.0-rc17", "swe_comparison":self.comparison, "checked_utc": self.checked,
+        self.record = {"schema":"km.desktop/2.1", "version":"2.3.0-rc18", "swe_comparison":self.comparison, "checked_utc": self.checked,
                        "sources": self.sources, "svt": data, "svt_error": self.error or None,
                        "tal": self.tal_data, "istep_manual": step or None,
                        "reference_comparison": self.hash_note or None,
@@ -778,6 +778,12 @@ def run(smoke=False):
                 ok=ok and host.frame is None and host.active==2 and host.dial.reading.number is None
                 host.grab()
                 host.close()
+                from .f22_ui import F22
+                enet=F22(d)
+                enet.show()
+                enet.grab()
+                ok=ok and not enet.go.isEnabled() and enet.pending is None and enet.gateway is None
+                enet.close()
                 d.close()
             except Exception:
                 ok=False

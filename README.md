@@ -1,17 +1,19 @@
-![KM MOTOREN Fahrzeug-Toolkit RC17](docs/images/km.svg)
+![KM MOTOREN Fahrzeug-Toolkit RC18](docs/images/km.svg)
 
 # KM Fahrzeug-Toolkit · Professional Workshop Edition
 
-**2.3.0-rc17 · Windows x64 · Entwicklerfassung**
-[Prüfbericht und SHA-256](docs/RC17-Pruefbericht.md) · [KM Drive · Anleitung und Grenzen](docs/RC17.md) · [Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc17) · [Handbuch DE/EN](docs/RC16.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc17.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
+**2.3.0-rc18 · Windows x64 · Entwicklerfassung**
+[F22 · ENET-Anleitung](docs/RC18.md) · [KM Drive · Anleitung und Grenzen](docs/RC17.md) · [Windows-Testläufe und temporäre Pakete](https://github.com/melihtk/km-bmw-toolkit/actions?query=branch%3Arc18) · [Handbuch DE/EN](docs/RC16.md) · [Quellcode](https://github.com/melihtk/km-bmw-toolkit/archive/refs/heads/rc18.zip) · [Mitmachen](CONTRIBUTING.md) · [Feedback](https://github.com/melihtk/km-bmw-toolkit/issues/new/choose)
 
 ![KM Drive im echten Qt-Fenster mit gekennzeichneten synthetischen Testdaten](docs/images/rc17-drive.png)
 
 ## Deutsch
 
+**F22 über ENET** · Unter **Verbindung wählen → BMW ENET → F22 · I-Stufe & WLAN** den Direktanschluss bestätigen. Nach lokalem FIN-Abgleich liest die App die I-Stufen und bei bestätigtem NBT Evo die verfügbaren WLAN-Angaben. [Einordnung und technische Grenzen](docs/RC18.md). Der Hardwarevergleich steht aus.
+
 **KM Drive** · Unter **Werkstatt → KM Drive** eine abgeschlossene Messung oder eine lokale Datei öffnen. Messwerte sind nach Antrieb, Luft und Druck sowie Partikelfilter geordnet. Die Host-Vorschau ist vom [C++-Entwicklungspaket](native/km_drive/) getrennt. Keine Headunit-Installation oder Fahrzeugfreigabe.
 
-**[Windows-Testpaket laden](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52764137331/artifacts/18246174430)** · verfügbar bis 31.12.2026 um 14:56 Uhr MEZ. Im entpackten Ordner **2.3.0-rc17** liegen Setup und Portable-ZIP. [Windows-Lauf](https://github.com/melihtk/km-bmw-toolkit/actions/runs/52764137331) · 241 bestanden, zwei übersprungen. Nur erfolgreich geprüfte Builds werden für einen Tag bereitgestellt. Für den temporären Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
+**Windows-Testpaket** · Nur erfolgreich geprüfte Builds werden für einen Tag bereitgestellt. Für den temporären Download ist eine GitHub-Anmeldung nötig. Testpakete sind unsigniert. Windows-Sicherheitswarnungen beachten und bei Sperre abbrechen. Kein stabiler Release und kein automatisches Update.
 
 ZIP vollständig entpacken und Prüfsummen vergleichen. Für die Installation die Setup-EXE wählen. Die portable Ausgabe nach vollständigem Entpacken mit **KM-BMW-Toolkit.exe** starten. Kein Browser, Python, Terminal oder Abo im Betrieb. Zur Deinstallation dasselbe Setup erneut öffnen. [Setup, Rückweg und Prüfgrenzen](docs/RC16.md)
 
@@ -28,7 +30,7 @@ ZIP vollständig entpacken und Prüfsummen vergleichen. Für die Installation di
 
 ## English
 
-RC17 adds KM Drive, a desktop instrument preview for timestamped measurements. A separate C++ host model contains no ECU or head-unit transport. [Technical scope](docs/RC17.md#english). The workshop requires an adapter-only probe before a vehicle read. Compare measurements and reference reports in a local case, export A/B results and back up your profile from Tools.
+RC18 adds an experimental BMW F22 ENET check and an internal Apple Silicon build check. No signed distribution. RC17 introduced KM Drive, a desktop instrument preview for timestamped measurements. A separate C++ host model contains no ECU or head-unit transport. [Technical scope](docs/RC17.md#english). The workshop requires an adapter-only probe before a vehicle read. Compare measurements and reference reports in a local case, export A/B results and back up your profile from Tools.
 
 Native Qt workshop for local reports, vehicle selection and limited read-only diagnostics. The Windows test artifact includes a per-user installer, portable ZIP and SHA-256 checksums. Download requires GitHub sign-in within the one-day retention period. Only passing package checks produce an artifact. Unsigned test builds only. Respect Windows security warnings. Running the packaged application does not require Python or a browser.
 
@@ -45,7 +47,7 @@ Nur für Entwickler, die aus den Quellen bauen möchten. Developer setup only.
 Windows 10/11 x64 · CPython 3.12 x64 · PowerShell · Git. In einem frischen Ordner ausführen. Run in a fresh directory. If using GitHub’s source archive, open its extracted project directory and skip the first two commands.
 
 ```powershell
-git clone --branch rc17 --single-branch https://github.com/melihtk/km-bmw-toolkit.git
+git clone --branch rc18 --single-branch https://github.com/melihtk/km-bmw-toolkit.git
 cd km-bmw-toolkit
 py -3.12 -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
@@ -56,11 +58,11 @@ $py = ".\.venv\Scripts\python.exe"
 
 ### Tests
 
-Die erste Testgruppe prüft gezielt die Erweiterungen in RC17. The final command runs the complete regression suite.
+Die erste Testgruppe prüft gezielt die Erweiterungen in RC18. The final command runs the complete regression suite.
 
 ```powershell
 & $py -m kmtoolkit desktop --smoke-test
-& $py -m unittest discover -s tests -p "test_rc17*.py" -v
+& $py -m unittest discover -s tests -p "test_rc18*.py" -v
 & $py -m unittest discover -s tests -v
 ```
 
@@ -76,7 +78,7 @@ Nur für Entwickler in einer separaten Windows-Testumgebung. PyInstaller ist ein
 & $py windows/verify_native.py
 ```
 
-Ausgabe unter `out/2.3.0-rc17/`. Die Paketprüfung nutzt ein isoliertes Testverzeichnis.
+Ausgabe unter `out/2.3.0-rc18/`. Die Paketprüfung nutzt ein isoliertes Testverzeichnis.
 
 ### Linux x64
 

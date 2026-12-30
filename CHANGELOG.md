@@ -1,3 +1,9 @@
+## 2.3.0-rc18 · F22 und ENET
+
+- [Direkte Einzelprüfung](docs/RC18.md) mit lokaler Bestätigung, zeitlich begrenztem FIN-Abgleich und drei VCM-Einträgen.
+- Optionale WLAN-Auswertung für bestätigtes NBT Evo. Codierung, Aktivierung und Betrieb bleiben getrennt. Keine Antennen- oder Fahrzeugfreigabe.
+- Getrennte Windows-Prüffassung und interner macOS-Buildtest für Apple Silicon.
+
 ## 2.3.0-rc17 · KM Drive
 
 - Native Qt-Instrumente für abgeschlossene Messungen und Aktenvergleiche.

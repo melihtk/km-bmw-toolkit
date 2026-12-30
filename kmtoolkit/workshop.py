@@ -122,7 +122,7 @@ class Workshop(QDialog):
         root.setContentsMargins(22,18,22,18)
         root.setSpacing(12)
         top=QHBoxLayout()
-        top.addWidget(label("KM   /   WERKSTATT     •     RC17","accent"))
+        top.addWidget(label("KM   /   WERKSTATT     •     RC18","accent"))
         top.addStretch()
         top.addWidget(label("●  Nicht verbunden    /    Einzelabfragen","muted"))
         root.addLayout(top)

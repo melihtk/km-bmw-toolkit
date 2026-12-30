@@ -18,7 +18,7 @@ class Profile:
 PROFILES = {
     "file": Profile("Datei", "local", "ECU-Datei und EdiabasTest"),
     "elm": Profile("Direkt", "serial", "ELM327 / vLinker im ELM-Modus · OBD-II lesen"),
-    "enet": Profile("Direkt", "ethernet", "Nur BMW F-Reihe · Gateway-FIN abgleichen"),
+    "enet": Profile("Direkt", "ethernet", "BMW F-Reihe · Gateway-FIN / F22 · I-Stufe und WLAN (Beta)"),
     "kcan": Profile("Import", "inventory", "K+DCAN · COM-Liste und EdiabasTest"),
     "icom": Profile("Hinweis", "inventory", "ICOM · lokale Netzwerkkarten"),
     "j2534": Profile("Hinweis", "inventory", "Pass-Thru · registrierte Treiber"),
