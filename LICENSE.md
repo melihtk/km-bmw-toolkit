@@ -11,3 +11,7 @@ Python, Qt/PySide6, Shiboken and PyInstaller have separate terms. Review them be
 Die Daten in [kmtoolkit/model_data.py](kmtoolkit/model_data.py) stammen aus [lifeofcapo/car-api](https://github.com/lifeofcapo/car-api/tree/0a7092f9a37b179115bcc034d526155688ba9405), Copyright (c) 2026 lifeofcapo. Für diesen Bestandteil gilt die [MIT-Lizenz](LICENSES/lifeofcapo-MIT.txt). Der Lizenztext ist auch im Datenmodul enthalten.
 
 The vehicle data is a reformatted extract of the pinned MIT-licensed source. Include the copyright and license notice with copies. This permission covers that component only. See [provenance and verification](docs/RC13.md).
+
+## Windows-Prüffassung / Test build
+
+[Komponenten, Austausch der LGPL-Bibliotheken und Quellverweise](LICENSES/Windows-Komponenten.md) · [LGPL v3](LICENSES/LGPL-3.0-only.txt) · [PyInstaller](LICENSES/PyInstaller-COPYING.txt)

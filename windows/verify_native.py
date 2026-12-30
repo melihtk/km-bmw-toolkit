@@ -27,6 +27,9 @@ def main():
         paths=archive.namelist()
         if archive.testzip() or "KM-BMW-Toolkit.exe" not in paths or "SBOM.json" not in paths:
             raise ValueError("Portable-Paket")
+        for name in ("GPL-3.0-only.txt","LGPL-3.0-only.txt","lifeofcapo-MIT.txt","PyInstaller-COPYING.txt","Windows-Komponenten.md"):
+            if archive.read("LICENSES/"+name)!=(ROOT/"LICENSES"/name).read_bytes():
+                raise ValueError("License notice differs from source")
         if not any(n.lower().endswith("python312.dll") for n in paths):raise ValueError("Python runtime")
         if any(n.lower().endswith((".html",".pfx",".pem",".key")) for n in paths):raise ValueError("Unexpected content")
     env={k:v for k,v in os.environ.items() if not k.upper().startswith(("PYTHON","VIRTUAL_ENV","QT_"))}
