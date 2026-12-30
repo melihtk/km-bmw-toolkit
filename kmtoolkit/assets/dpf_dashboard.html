@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>KM BMW Toolkit | DPF-Beobachtungen</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1114;--panel:#171d22;--line:#323b43;--text:#f2f6f7;--muted:#a8b7c1;--amber:#f9ad55;--red:#e2493f;--blue:#8dc4e5;--green:#80c8bd}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 100% 0,#22313a 0,transparent 36%),var(--bg);color:var(--text);font-family:Segoe UI,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.app{max-width:1100px;margin:auto;padding:28px 40px 42px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding-bottom:23px}
+.brand{display:flex;align-items:center;gap:13px;font-weight:780;letter-spacing:1.6px}
+.logo{height:39px;width:50px;border-left:5px solid var(--red);background:#f4f3ef;color:#171c20;display:grid;place-items:center;font-size:23px;letter-spacing:-3px;font-style:italic;padding-right:3px}
+.brand small{display:block;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:2px;margin-top:3px}
+.status{border:1px solid #4a6b52;border-radius:20px;padding:8px 13px;color:var(--green);font-size:12px;font-weight:700;letter-spacing:.5px;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.dot{width:7px;height:7px;background:var(--green);border-radius:50%}
+.headline{margin:27px 0 16px}
+.eyebrow{color:var(--blue);font-size:11px;letter-spacing:2.2px;font-weight:700;text-transform:uppercase}
+.headline h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.5px;line-height:1.05;margin:10px 0 8px;font-weight:650}
+.sub{color:var(--muted);margin:0;font-size:14px;line-height:1.5}
+.notice{background:#1b2420;border-left:3px solid var(--green);padding:10px 13px;color:#cfe6d8;font-size:12px;line-height:1.5;border-radius:0 6px 6px 0;margin:14px 0 22px}
+.notice strong{color:var(--green)}
+.meta{color:var(--muted);font-size:12px;letter-spacing:.3px;margin:0 0 12px}
+.meta b{color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:26px}
+.card{background:linear-gradient(145deg,#1d242a,#151b20);border:1px solid var(--line);border-radius:15px;min-height:118px;padding:16px 18px 14px}
+.card:first-child{border-top:2px solid var(--green)}
+.card .label{color:var(--muted);font-size:12px;font-weight:600}
+.card .reading{display:flex;align-items:baseline;gap:7px;margin:14px 0 6px}
+.card .reading b{font-size:clamp(26px,3.4vw,40px);font-weight:550;letter-spacing:-1.4px;line-height:1}
+.card .reading span{font-size:12px;color:var(--muted)}
+.bar{margin-top:10px;background:#303940;height:4px;border-radius:4px;overflow:hidden}
+.bar i{display:block;background:linear-gradient(90deg,#5aa391,var(--green));height:100%}
+h2{font-size:14px;letter-spacing:.3px;margin:22px 0 11px}
+.trend{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:24px}
+.trend svg{width:100%;height:70px;display:block;margin-top:6px}
+.trend .base{stroke:#3b444a;stroke-width:1}
+.trend .spark{fill:none;stroke:var(--green);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:9px}
+table{width:100%;border-collapse:collapse;font-size:12px;text-align:left;white-space:nowrap}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:#262e34;color:var(--muted);z-index:1}
+td{color:var(--muted)}
+td:first-child,td:nth-child(2){color:var(--text)}
+.empty{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:30px 24px;color:var(--muted);font-size:14px;line-height:1.6}
+.empty strong{color:var(--text)}
+.footer{margin-top:28px;color:var(--muted);font-size:11px;line-height:1.6}
+.footer p{margin:4px 0}
+@media(max-width:780px){.app{padding:20px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top{flex-direction:column;align-items:flex-start;gap:10px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top">
+<div class="brand"><div class="logo" aria-hidden="true">KM</div><div>KM MOTOREN<small>BMW TOOLKIT / DPF-BEOBACHTUNGEN</small></div></div>
+<div class="status"><span class="dot"></span><span>NUR LESEN · OFFLINE</span></div>
+</header>
+<section class="headline">
+<div class="eyebrow">DPF / Head-Unit-Werte</div>
+<h1>Dieselpartikelfilter</h1>
+<p class="sub">Von Hand von der Head-Unit abgelesen · keine Fahrzeugverbindung.</p>
+</section>
+<div class="notice" role="note"><strong>ABGELESEN</strong> <span>Alle Werte stammen aus der Head-Unit-Anzeige, nicht aus dem Steuergerät. Keine Diagnose- oder Wartungsgrenzwerte, kein Erfolgsnachweis.</span></div>
+<div id="root"></div>
+<footer class="footer">
+<p>KM DPF-Beobachtungen · Unabhängige Entwicklungs-Vorschau, kein BMW-Produkt, kein ENET-, USB- oder Firmware-Installer.</p>
+<p>Werte von Hand abgelesen und gespeichert. Balken zeigen nur den plausiblen Anzeigebereich, keine Grenzwerte. Keine Netzwerkverbindungen.</p>
+</footer>
+</main>
+<script type="application/json" id="kmData">%%KM_DATA%%</script>
+<script>
+const d=JSON.parse(document.getElementById("kmData").textContent);
+const root=document.getElementById("root");
+const node=(t,x,c)=>{const a=document.createElement(t);if(x!==undefined)a.textContent=x;if(c)a.className=c;return a;};
+const svgNode=n=>document.createElementNS("http://www.w3.org/2000/svg",n);
+const field=k=>d.fields.find(f=>f.key===k)||{label:k,unit:"",min:0,max:1};
+const fmt=v=>typeof v==="number"&&Number.isFinite(v)?v.toLocaleString("de-DE",{maximumFractionDigits:2}):"—";
+function card(key,val){
+ const f=field(key),box=node("article",undefined,"card");
+ box.append(node("div",f.label+(f.unit?" ("+f.unit+")":""),"label"));
+ const r=node("div",undefined,"reading");r.append(node("b",fmt(val)),node("span",f.unit||""));box.append(r);
+ const span=f.max-f.min,ratio=span>0?Math.max(0,Math.min(1,(val-f.min)/span)):0;
+ const bar=node("div",undefined,"bar"),i=node("i");i.style.width=(100*ratio)+"%";bar.append(i);box.append(bar);
+ return box;
+}
+function sparkline(points){
+ const box=node("div",undefined,"trend");
+ box.append(node("h2","Verlauf · "+field("soot_g").label));
+ const vals=points.map(p=>p[1]),lo=Math.min(...vals),hi=Math.max(...vals),span=hi-lo||1;
+ const svg=svgNode("svg");svg.setAttribute("viewBox","0 0 200 70");svg.setAttribute("preserveAspectRatio","none");
+ const base=svgNode("line");base.setAttribute("x1","0");base.setAttribute("x2","200");base.setAttribute("y1","68");base.setAttribute("y2","68");base.setAttribute("class","base");svg.append(base);
+ const line=svgNode("polyline");
+ line.setAttribute("points",points.map((p,i)=>[200*(points.length<2?0:i/(points.length-1)),64-58*((p[1]-lo)/span)].join(",")).join(" "));
+ line.setAttribute("class","spark");svg.append(line);box.append(svg);
+ box.append(node("p",points.length+" Messpunkte · "+fmt(lo)+"–"+fmt(hi)+" g","meta"));
+ return box;
+}
+if(!d.count){
+ const e=node("div",undefined,"empty");
+ e.append(node("strong","Noch keine DPF-Beobachtungen."));
+ e.append(node("p","Im Programm unter „DPF-Beobachtungen“ die von der Head-Unit abgelesenen Werte eintragen, als KM-DPF-Log speichern und diese Seite daraus erzeugen."));
+ root.append(e);
+}else{
+ const last=d.latest;
+ const meta=node("p",undefined,"meta");
+ meta.append(node("span","Zuletzt abgelesen: "),node("b",last.measured_utc),node("span"," · "+last.source));
+ root.append(meta);
+ const grid=node("div",undefined,"grid");
+ d.present.filter(k=>k in last.values).forEach(k=>grid.append(card(k,last.values[k])));
+ root.append(grid);
+ if(d.trends&&d.trends.soot_g&&d.trends.soot_g.length>=2)root.append(sparkline(d.trends.soot_g));
+ root.append(node("h2","Alle Beobachtungen ("+d.count+")"));
+ const wrap=node("div",undefined,"table-wrap"),table=node("table");
+ const head=node("tr");["Abgelesen (UTC)","Quelle",...d.present.map(k=>{const f=field(k);return f.label+(f.unit?" ("+f.unit+")":"");})].forEach(t=>head.append(node("th",t)));
+ const thead=node("thead");thead.append(head);table.append(thead);
+ const body=node("tbody");
+ d.observations.slice().reverse().forEach(o=>{
+  const tr=node("tr");tr.append(node("td",o.measured_utc),node("td",o.source));
+  d.present.forEach(k=>tr.append(node("td",k in o.values?fmt(o.values[k]):"—")));
+  body.append(tr);
+ });
+ table.append(body);wrap.append(table);root.append(wrap);
+}
+</script>
+</body>
+</html>
