@@ -1,7 +1,7 @@
 """Selection is local. OBD replies never become catalog evidence."""
 from pathlib import Path
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QWidget,QFrame,QPushButton,QHBoxLayout,QVBoxLayout,
+from PySide6.QtWidgets import (QWidget,QFrame,QPushButton,QHBoxLayout,QVBoxLayout,QSizePolicy,QGridLayout,
     QScrollArea,QStackedWidget,QApplication,QTableWidget,QTableWidgetItem,QHeaderView,
     QAbstractItemView,QLineEdit,QComboBox,QFileDialog,QMenu)
 from .brand import STYLE,icon,label,mark
@@ -50,6 +50,8 @@ class Home(QStackedWidget):
         area.setStyleSheet(CSS)
         area.setWidgetResizable(True)
         shell=QWidget()
+        shell.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
+        self.setMinimumWidth(740)
         shell.setStyleSheet(CSS)
         self.addWidget(shell)
         fixed=QVBoxLayout(shell)
@@ -64,6 +66,8 @@ class Home(QStackedWidget):
         from .link_ui import Status
         header=QWidget()
         header.setObjectName("mainbar")
+        # Let the top bar shrink before calculating its compact layout.
+        header.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
         fixed.insertWidget(0,header)
         toolbar=QVBoxLayout(header)
         toolbar.setContentsMargins(18,10,18,8)
@@ -93,8 +97,9 @@ class Home(QStackedWidget):
         self.link=Status(self)
         self.connection=self.link.head
         toolbar.addWidget(self.link)
-        strip=QHBoxLayout()
-        strip.setSpacing(7)
+        self.strip=QGridLayout()
+        self.strip.setSpacing(7)
+        self.shortcuts=[]
         self.connect_btn=QPushButton("Verbindung wählen")
         self.connect_btn.setObjectName("main")
         self.connect_btn.clicked.connect(self.choose)
@@ -120,8 +125,10 @@ class Home(QStackedWidget):
             (self.apps_btn,"Kompatibilität von Headunits prüfen · keine CarPlay-Aktivierung")]:
             button.setToolTip(tip)
             button.setAccessibleDescription(tip)
-            strip.addWidget(button)
-        toolbar.addLayout(strip)
+            self.shortcuts.append(button)
+        toolbar.addLayout(self.strip)
+        self.grid_width=None
+        self.arrange_actions()
         self.manager.update_check.clicked.disconnect()
         self.manager.update_check.clicked.connect(self.open_updates)
         row=QHBoxLayout()
@@ -368,13 +375,25 @@ class Home(QStackedWidget):
     def advanced(self):
         self.setCurrentIndex(1)
 
+    def arrange_actions(self):
+        # Wrap controls before long Windows font metrics can force a wide window.
+        columns=4 if self.width()<1140 else 7
+        if columns==self.grid_width:return
+        self.grid_width=columns
+        for button in self.shortcuts:
+            self.strip.removeWidget(button)
+        for i,button in enumerate(self.shortcuts):
+            r,c=divmod(i,columns)
+            self.strip.addWidget(button,r,c,1,2 if columns==4 and i==6 else 1)
+
     def resizeEvent(self,event):
         super().resizeEvent(event)
         if hasattr(self,"car"):self.car.setVisible(self.height()>=910)
         if hasattr(self,"table"):
             self.columns()
             self.table.setMinimumHeight(126 if self.height()<745 else 168)
-            compact=self.width()<=1040
+            compact=self.width()<1140
+            self.arrange_actions()
             self.link.compact=self.width()<=950
             self.link.render()
             self.last_check.setVisible(not compact)

@@ -104,7 +104,9 @@ class Screen(unittest.TestCase):
         for size in ((855, 590), (1240, 790)):
             self.home.resize(*size)
             self.app.processEvents()
-            for b in (self.home.f22, self.home.scan, self.home.obd, self.home.apps_btn):
+            self.assertEqual(self.home.width(), size[0])
+            self.assertEqual(self.home.grid_width, 4 if size[0] == 855 else 7)
+            for b in self.home.shortcuts:
                 self.assertTrue(b.isVisible() and b.isEnabled())
                 self.assertLessEqual(b.mapTo(self.home, b.rect().topRight()).x(), self.home.width())
             self.assertIn("Ethernet bereit", self.bar.hint.text())
@@ -207,6 +209,28 @@ class Screen(unittest.TestCase):
         self.assertEqual(self.bar.phase, "lost")
         self.assertFalse(d.evo.isChecked())
         self.assertFalse(d.go.isEnabled())
+
+    def test_old_scan_progress_never_reaches_next_session(self):
+        from kmtoolkit.ecu_scan_ui import EcuScan
+        d = EcuScan(self.home)
+        self.addCleanup(d.reject)
+        first = d.cancel
+        d.consent.setChecked(True)
+        self.complete(d)
+        d.report(first, 0, 2, "obsolete")
+        d.poll()
+        self.assertNotIn("obsolete", d.step + d.status.text())
+
+    def test_cancel_adapter_selection_preserves_choice(self):
+        from kmtoolkit.connections import Connections
+        self.home.method = "enet"
+        def close(d):
+            d.choice.setCurrentIndex(d.choice.findData("elm"))
+            return 0
+        with patch.object(Connections, "exec", close):
+            self.home.connect_btn.click()
+        self.assertEqual(self.home.method, "enet")
+        self.assertEqual(self.bar.phase, "idle")
 
     def test_timeout_removes_old_result(self):
         self.bar.update_status("done", "ENET", "Test", CARD, "alt")

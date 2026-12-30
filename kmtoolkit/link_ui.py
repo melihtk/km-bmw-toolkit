@@ -46,7 +46,7 @@ class Status(QFrame):
         lines = QVBoxLayout()
         lines.setSpacing(3)
         row.addLayout(lines, 1)
-        self.head = label("", "heading")
+        self.head = label("", "heading", True)
         self.hint = label("", "muted", True)
         self.hint.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         lines.addWidget(self.head)

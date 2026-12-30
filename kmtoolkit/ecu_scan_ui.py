@@ -62,14 +62,17 @@ class EcuScan(F22):
         self.result.clear()
         self.announce("reading", "FIN und Steuergeräteliste prüfen.")
         self.status.setText("Steuergeräteliste lesen …")
-        self.pending = self.pool.submit(connect_read, ecu_scan.scan, self.cancel, gateway, bmw.cards, self.cancel,
-                                        self.consent.isChecked(), self.report)
+        token = self.cancel
+        self.pending = self.pool.submit(connect_read, ecu_scan.scan, token, gateway, bmw.cards, token,
+                                        self.consent.isChecked(), lambda *args: self.report(token, *args))
         self.timer.start(100)
 
-    def report(self, done, total, text):
-        self.step = f"{done + 1} / {total}    ·    {text}"     # Worker thread: plain attribute only.
+    def report(self, token, done, total, text):
+        # A cancelled worker can only update its own probe.
+        token.progress = f"{done + 1} / {total}    ·    {text}"
 
     def poll(self):
+        self.step = getattr(self.cancel, "progress", "")
         if self.pending and not self.pending.done() and self.step and self.cable in bmw.cards():
             self.status.setText(self.step)
         super().poll()
