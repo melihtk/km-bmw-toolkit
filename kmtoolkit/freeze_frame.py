@@ -94,6 +94,14 @@ def snapshot(replies, frame=FRAME, measured_utc=None):
                 source="OBD-II Mode 02", frame=frame, vehicle_identified=False, rows=rows)
 
 
+def frozen_dtc(report):
+    """The DTC string that triggered the freeze frame, or None if absent/empty."""
+    for row in report.get("rows", []):
+        if row.get("key") == "frozen_dtc":
+            return row.get("value")
+    return None
+
+
 def report_lines(report):
     """Plain lines for KM's read-only view; honest when no freeze frame exists."""
     if not report.get("rows"):

@@ -2,7 +2,7 @@
 import pytest
 
 from kmtoolkit.freeze_frame import (
-    request, decode, requests, snapshot, report_lines, FREEZE_PIDS,
+    request, decode, requests, snapshot, report_lines, frozen_dtc, FREEZE_PIDS,
 )
 
 
@@ -73,6 +73,17 @@ def test_snapshot_empty_is_honest_not_error():
 def test_snapshot_rejects_non_dict():
     with pytest.raises(ValueError):
         snapshot(["020200"])
+
+
+def test_frozen_dtc_extracts_triggering_code():
+    rep = snapshot({"020200": "42 02 00 01 70", "020C00": "42 0C 00 1A F8"})
+    assert frozen_dtc(rep) == "P0170"
+
+
+def test_frozen_dtc_none_when_absent_or_empty():
+    assert frozen_dtc(snapshot({"020C00": "42 0C 00 1A F8"})) is None  # no DTC row
+    assert frozen_dtc(snapshot({"020200": "42 02 00 00 00"})) is None  # empty frame
+    assert frozen_dtc({"rows": []}) is None
 
 
 def test_report_lines_format():

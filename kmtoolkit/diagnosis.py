@@ -421,9 +421,15 @@ class Reader(QDialog):
                 self.report=result
                 self.save.setEnabled(True)
             elif service=="freeze":
-                from .freeze_frame import report_lines as fz_lines
-                self.view.setPlainText("Freeze-Frame · "+(result.get("measured_utc") or "")+
+                from .freeze_frame import report_lines as fz_lines,frozen_dtc
+                text=("Freeze-Frame · "+(result.get("measured_utc") or "")+
                     " · OBD-II Mode 02 · Werte beim Fehler · nur lesen\n\n"+"\n".join(fz_lines(result)))
+                code=frozen_dtc(result)
+                if code:
+                    from .dtc_reference import explain,describe
+                    try:text+="\n\n— Auslösender Fehler erklärt —\n"+"\n".join(describe(explain(code)))
+                    except ValueError:pass
+                self.view.setPlainText(text)
                 self.report=result
                 self.save.setEnabled(True)
             elif service!="01":
