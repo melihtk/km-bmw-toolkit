@@ -1,3 +1,4 @@
+import time
 import hashlib
 import json
 import os
@@ -94,7 +95,9 @@ class EcuTest(unittest.TestCase):
         def wait(d):
             for _ in range(300):
                 if d.task is None:return
-                QTest.qWait(15)
+                app.processEvents()
+                # Yield the GIL to the Python file worker on Windows.
+                time.sleep(.025)
             self.fail("UI timeout")
         def interact(d):
             try:
